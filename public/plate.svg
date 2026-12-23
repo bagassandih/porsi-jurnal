@@ -1,0 +1,24 @@
+<svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<g id="leaf"><path fill="#47995b" d="M0 0Q-42 -28 -21 -47Q-26 -68 -7 -63Q7 -89 20 -60Q42 -55 21 -31Q31 -16 0 0"/><path d="M0 0L2 -55M1 -22L-14 -39M2 -34L14 -45" fill="none" stroke="#1a623f" stroke-width="3" stroke-linecap="round"/></g>
+<g id="tom"><circle fill="#eb5531" r="24"/><circle fill="#ff8453" r="19"/><path d="M-16 8Q0 -2 -14 -9M16 8Q0 -2 14 -9" stroke="#db4021" stroke-width="6" fill="none"/><path d="M-9 -6l1 2M-9 3l-2 2M9 -5l2 -2M10 4l1 2" stroke="#ffdd95" stroke-width="3" stroke-linecap="round"/></g>
+<g id="avo"><path d="M-54 0Q-4 50 51 -11Q14 82 -54 6Z" fill="#236237"/><path d="M-54 0Q4 35 51 -16Q29 62 -54 4Z" fill="#8db934"/><path d="M-54 0Q6 22 51 -16Q21 45 -54 2" fill="#d6e85a"/></g>
+<pattern id="rice" width="23" height="22" patternUnits="userSpaceOnUse"><rect width="23" height="22" fill="#f4deb5"/><path d="M2 3l5 4m7 1l5 -5M5 16l6 -3m6 2l2 4" stroke="#fffae5" stroke-linecap="round" stroke-width="6"/></pattern>
+</defs>
+<path d="M22 86l-9 -10m25 -3l-1 -15m-15 50L5 104M306 238l16 7m-31 7l10 15" stroke="#7ca649" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="178" cy="164" rx="129" ry="126" fill="#80a946" opacity=".24"/>
+<circle cx="182" cy="147" r="129" fill="#fffef6"/>
+<circle cx="182" cy="147" r="112" fill="#ede9d9"/>
+<circle cx="182" cy="150" r="108" fill="url(#rice)"/>
+<use href="#leaf" transform="translate(150 133) rotate(-60)"/><use href="#leaf" transform="translate(152 120) rotate(-22)"/><use href="#leaf" transform="translate(150 125) rotate(9)"/><use href="#leaf" transform="translate(152 149) rotate(-80)"/>
+<g transform="translate(212 111) rotate(36)">
+<rect x="-53" y="-54" width="106" height="112" rx="28" fill="#c45124"/>
+<rect x="-53" y="-61" width="106" height="109" rx="28" fill="#ff8b50"/>
+<path d="M-50 -39Q-15 -36 0 -20Q15 -36 50 -39M-53 -14Q-15 -11 0 6Q15 -11 53 -14M-53 12Q-15 15 0 32Q15 15 53 12" stroke="#ffd29d" stroke-width="6" fill="none"/>
+<path d="M-26 -45l5 1m7 22l3 4m42 13l2 -4M-29 27l4 -2M26 26l-4 2" stroke="#52331d" stroke-width="4" stroke-linecap="round"/></g>
+<use href="#tom" transform="translate(96 173) rotate(23) scale(.84)"/><use href="#tom" transform="translate(131 192) rotate(60)"/><use href="#tom" transform="translate(115 219) rotate(-25) scale(.73)"/>
+<g transform="translate(224 174) rotate(-32)"><use href="#avo" y="37"/><use href="#avo" y="22"/><use href="#avo" y="7"/><use href="#avo" y="-8"/></g>
+<path fill="#fffcf0" d="M114 123C127 92 152 88 174 107S210 141 188 164S147 184 124 169S96 152 114 123"/>
+<circle cx="151" cy="139" r="26" fill="#ee9108"/><circle cx="150" cy="136" r="24" fill="#ffbc13"/><path d="M135 133q3 -10 12 -11" stroke="#ffe387" stroke-width="5" fill="none" stroke-linecap="round"/>
+<use href="#leaf" transform="translate(298 66) rotate(54) scale(.59)"/><use href="#leaf" transform="translate(56 231) rotate(-124) scale(.48)"/>
+</svg>

@@ -1,0 +1,13 @@
+.env*
+.next
+.vercel
+node_modules
+*.tsbuildinfo
+!.env.example
+.DS_Store
+next-env.d.ts
+*.log
+*.pem
+*.key
+platelens_export_*.json
+[Pp]orsi-*.json

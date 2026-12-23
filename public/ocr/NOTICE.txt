@@ -1,0 +1,5 @@
+Tesseract.js, Tesseract.js Core and Tesseract language data (ind, eng).
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0. See LICENSE and worker.min.js.LICENSE.txt.

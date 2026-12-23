@@ -1,0 +1,54 @@
+# Porsi
+
+Jurnal makan dan aktivitas berbahasa Indonesia. Catat makanan, pantau makro, dan tinjau estimasi AI sebelum menyimpannya.
+
+[Buka aplikasi](https://porsi-jurnal.vercel.app) · [Selected Works](https://bagassandih.my.id/#project)
+
+![Beranda Porsi dengan data contoh](docs/dashboard.png)
+
+## Mulai
+
+Masuk dengan akun Porsi atau daftar lewat email. Buka tautan konfirmasi dan pemulihan pada browser yang memulai proses. Alur PKCE kembali ke alamat aplikasi yang memulai proses. Google muncul jika provider Google diaktifkan di Supabase. Pengaturan ini memerlukan kredensial OAuth Google milik pengelola.
+
+Akun baru dapat langsung mengimpor ekspor PlateLens atau cadangan JSON Porsi. Pilihan lain adalah memasukkan data pribadi dan target harian sendiri. Angka awal pada formulir hanya contoh. Pengguna lama bisa mengakses impor dari Profil. Jika ada data lokal versi lama di browser yang sama, pilih Pulihkan jurnal lokal, simpan salinannya dan impor ke akun yang benar. File cadangan berisi data pribadi tanpa enkripsi.
+
+## Navigasi
+
+Beranda merangkum progres, kalori per waktu makan dan neraca energi. Tombol tambah ada di kanan atas. Jurnal memuat kalender dan daftar entri. Cari makanan atau bahan lintas tanggal dan gunakan filter Favorit untuk mempersempit hasil. Pilih tanggal pada hasil untuk membuka hari tersebut. Coach tersedia di tengah navigasi utama. Semua menu mengikuti tanggal yang dipilih.
+
+## Jurnal
+
+Pilih hari dari kalender. Ketuk lingkaran untuk beralih antara sisa dan konsumsi. Ketuk label status untuk melihat ambang warna berdasarkan persentase target pengguna. Ini indikator pencatatan, bukan penilaian kesehatan. Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Grafik harian dibatasi 366 hari terakhir, ringkasan Semua tetap mencakup seluruh riwayat.
+
+Tombol tambah membuka pilihan input. Ketuk atau geser entri untuk membuka bahan, edit, salin dan hapus. Hati menandai entri favorit. Pilihan simpan thumbnail menyertakan gambar kecil dalam jurnal. Data satu akun disimpan di satu baris Supabase dengan kebijakan RLS dan pemeriksaan revisi. Muat ulang untuk melihat perubahan dari perangkat lain. Gunakan ekspor berkala.
+
+## Integrasi
+
+- Label gizi memakai Tesseract.js di perangkat dengan bahasa Indonesia dan Inggris. Periksa takaran saji dan nilai kosong. Aset dan lisensi ada di public/ocr.
+- Barcode dicari di Open Food Facts. Periksa satuan dasar per 100 gram atau 100 ml.
+- Dikte memakai layanan suara browser bila tersedia. Pengguna bisa memeriksa transkrip sebelum mengirim.
+- Foto makanan, deskripsi dan ringkasan personal memakai NVIDIA NIM untuk pemilik dengan email terverifikasi sesuai SCAN_EMAIL. Simpan NVIDIA_API_KEY di lingkungan server. NVIDIA_MODEL opsional. Analisis harian mengirim jumlah makro, energi, target dan preferensi ke NVIDIA hanya setelah diminta. Jangan isi kredensial dalam chat atau file publik.
+- Impor JSON PlateLens memakai dateISO, totalCalories dan makro akhir. Profil, target, bahan jika ada, hidrasi dan aktivitas dipetakan tanpa menggandakan porsi. Foto sumber, pesan pribadi, informasi pembayaran dan akun tidak disalin. Periksa pratinjau sebelum impor.
+
+## Pengembangan
+
+1. Siapkan Node.js 22 atau lebih baru, npm, dan proyek Supabase milikmu. Jalankan [schema.sql](schema.sql) sekali di SQL Editor proyek baru. Kebijakan RLS membatasi akses jurnal ke pemiliknya.
+2. Salin [.env.example](.env.example) ke `.env.local`. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dengan URL proyek dan publishable key. Hindari penggunaan kunci admin di browser.
+3. Di pengaturan URL Supabase Auth, tambahkan `http://localhost:3000/` dan alamat deployment milikmu sebagai redirect yang diizinkan. Atur Site URL ke alamat aplikasi.
+4. Jalankan perintah berikut dari folder proyek.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Buka [localhost](http://localhost:3000/). Untuk produksi, siapkan variabel yang sama di Vercel sebelum menjalankan `npm run build`. Fitur AI bersifat opsional dan terbatas pada akun terverifikasi sesuai `SCAN_EMAIL`. Simpan kunci NVIDIA di sisi server. Hindari memasukkan file ekspor pribadi ke Git.
+
+## Aktivitas dan Coach
+
+Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka dari impor dipertahankan sampai kamu memilih estimasi. Mode Smartwatch menerima angka yang kamu ketik dari jam. Langkah adalah total harian. Tandai sesi yang tercakup dalam angka langkah agar energi sesi itu tidak dihitung lagi. Langkah lama tanpa kalori menunggu konfirmasi. Target tetap menjadi pilihan awal bila belum ada pengaturan. Persentase di Profil berlaku untuk semua tanggal.
+
+Kalori aktif menggunakan perkiraan (MET − 1) × berat dalam kg × durasi dalam jam dengan intensitas perwakilan dari [Compendium of Physical Activities](https://pacompendium.com/). Berat diambil dari timbangan terakhir sampai tanggal itu, lalu dari profil jika tidak ada. Untuk langkah, perkiraan awal panjang langkah sebesar 41,4% tinggi bisa diubah. Durasi diperkirakan dari jarak dan tempo jalan. Angka ini perkiraan dan bisa berbeda dari hasil alat.
+
+Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis NVIDIA memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Draf perlu dikonfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.
