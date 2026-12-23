@@ -1,4 +1,4 @@
-import { Diary, Weight, round, shift } from "./data";
+import { Diary, Weight, iso, round, shift } from "./data";
 
 export const daysBetween = (a: string, b: string) =>
   (Date.parse(b) - Date.parse(a)) / 86400000;
@@ -49,29 +49,93 @@ export function weightTrend(weights: Weight[], date: string) {
   };
 }
 
-// A separate, directional fallback. TDEE already includes typical activity.
-export function intakeSignal(data: Diary, date: string) {
-  const tdee = Number(data.profile.tdee);
-  if (!(tdee > 0 && Number.isFinite(tdee))) return;
-  const from = shift(date, -7);
+// Linearized adult energy balance around the latest known weight.
+// Mean parameters from Hall & Chow, https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505/
+// d(change)/dt = (intake - baseline TDEE - 22 * change) / 9100.
+// Integrate at constant intake over each logged day, keeping full precision.
+function advance(change: number, balance: number, days = 1) {
+  return change + (balance / 22 - change) * -Math.expm1((-22 * days) / 9100);
+}
+
+function loggedDays(data: Diary, before: string) {
   const logs = new Map<string, { meals: Set<string>; kcal: number }>();
   for (const f of data.foods) {
-    if (f.date < from || f.date >= date || !(f.kcal > 0)) continue;
+    if (f.date >= before || !Number.isFinite(f.kcal) || f.kcal <= 0) continue;
     const day = logs.get(f.date) ?? { meals: new Set<string>(), kcal: 0 };
     day.meals.add(f.meal);
     day.kcal += f.kcal;
     logs.set(f.date, day);
   }
-  const days = [...logs.values()].filter((d) => d.meals.size >= 2);
-  if (days.length < 3) return;
-  const average = Math.round(
-    days.reduce((s, d) => s + d.kcal, 0) / days.length,
+  return [...logs]
+    .filter(([, d]) => d.meals.size >= 2)
+    .map(([date, d]) => ({ date, kcal: d.kcal }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const hundredths = (v: number) => Math.round(v * 100) / 100;
+
+function energyEstimate(
+  data: Diary,
+  date: string,
+  latest: Weight | undefined,
+  today: string,
+) {
+  const tdee = Number(data.profile.tdee);
+  const base = latest?.kg ?? Number(data.profile.weight);
+  if (
+    !(base > 0 && base <= 999 && tdee > 0 && Number.isFinite(tdee)) ||
+    date > today
+  )
+    return;
+  const days = loggedDays(data, date);
+  const start = latest?.date || data.profile.startDate || days[0]?.date;
+  if (!start || start > date) return;
+  let change = 0;
+  const path: Weight[] = [{ date: start, kg: base }];
+  for (const d of days) {
+    // Weigh-ins are morning anchors. Food on that date affects the next day.
+    if (d.date < start) continue;
+    change = advance(change, d.kcal - tdee);
+    const kg = hundredths(base + change);
+    if (!(kg > 0 && kg <= 999)) return;
+    path.push({ date: shift(d.date, 1), kg });
+  }
+  const from = shift(date, -7);
+  // A correction resets accumulated change. Prior meals can still inform the
+  // forward scenario, never the measured weight or the new running balance.
+  const recent = days.filter(
+    (d) => d.date >= from && (latest || d.date >= start),
   );
-  const direction =
-    Math.abs(average - tdee) <= tdee * 0.05
-      ? "stabil"
-      : average < tdee
-        ? "turun"
-        : "naik";
-  return { average, tdee, direction, count: days.length };
+  if (path.length === 1 && !recent.length) return;
+  const current = path.at(-1)!.kg;
+  const average = recent.length
+    ? recent.reduce((sum, d) => sum + d.kcal, 0) / recent.length
+    : undefined;
+  const kg =
+    average == null
+      ? undefined
+      : round(base + advance(change, average - tdee, 7));
+  const forecast =
+    kg > 0 && kg <= 999
+      ? { current, kg, delta: round(kg - current), date: shift(date, 7) }
+      : undefined;
+  return {
+    base,
+    start,
+    tdee,
+    days: path.length - 1,
+    current,
+    path,
+    average,
+    recent: recent.length,
+    forecast,
+  };
+}
+
+export function weightOutlook(data: Diary, date: string, today = iso()) {
+  const trend = weightTrend(data.weights, date);
+  const energy = energyEstimate(data, date, trend.latest, today);
+  const forecast = energy ? energy.forecast : trend.forecast;
+  const current = trend.measured ?? energy?.current ?? forecast?.current;
+  return { ...trend, energy, current, forecast };
 }

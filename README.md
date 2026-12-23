@@ -44,7 +44,9 @@ Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Gra
 
 Di **Beranda** atau **Statistik**, buka **Berat badan** lalu pilih **Catat** atau **Koreksi**. Satu tanggal menyimpan satu hasil timbang. Garis putus-putus di Statistik menunjukkan perkiraan 7 hari ke depan. Hasil timbang menggantikan perkiraan di tanggal yang sama. Perkiraan tidak masuk ke riwayat atau perhitungan kalori olahraga.
 
-Porsi menghitung median laju perubahan dari pasangan hasil timbang yang berjarak minimal 7 hari dalam 28 hari terakhir. Proyeksi dimulai dari hasil terakhir yang berusia maksimal 7 hari. Jika datanya belum cukup, Porsi dapat menampilkan arah perubahan berdasarkan rata-rata asupan dibanding TDEE di Profil. Dari 7 hari sebelumnya, minimal 3 hari harus mencakup dua kategori makan atau lebih. Porsi menganggap selisih hingga 5% stabil. Ini perkiraan kasar dan sangat bergantung pada kelengkapan jurnal.
+Estimasi otomatis memakai berat dan TDEE di **Profil → Data pribadi**. Berat profil berlaku sejak tanggal mulai target atau hari pertama dengan asupan yang bisa dihitung. Porsi menghitung perubahan dari asupan harian dibandingkan dengan TDEE, yang sudah mencakup aktivitas rutin. Hanya hari yang telah lewat dengan minimal dua kategori makan yang dihitung. Setiap hasil timbang menjadi titik awal baru pada pagi tanggal tersebut. Makanan hari itu memengaruhi estimasi esok hari.
+
+Perkiraan 7 hari ke depan mengasumsikan rata-rata asupan dari hari yang memenuhi syarat dalam 7 hari sebelumnya tetap sama. Perhitungan mengadaptasi [model keseimbangan energi linear Hall dan Chow](https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505/) untuk orang dewasa. Ini perkiraan kasar. Catatan yang kurang lengkap, TDEE yang meleset, dan perubahan cairan tubuh dapat memengaruhi selisih dengan timbangan. Jika data energi belum cukup, Porsi bisa memakai tren hasil timbang dalam 28 hari terakhir.
 
 ## Integrasi
 

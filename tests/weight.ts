@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { blank, Diary, shift } from "../app/data";
 import { mass } from "../app/energy";
 import { daily } from "../app/metrics";
-import { weightTrend, intakeSignal } from "../app/weight";
+import { weightTrend, weightOutlook } from "../app/weight";
 
 const date = "2026-01-02";
 const weigh = (days: number, kg: number) => ({ date: shift(date, days), kg });
@@ -91,28 +91,123 @@ const diary: Diary = {
   ],
   walking: [{ date: shift(date, -4), burned: 300, count: 5000 }],
 };
-test("Fallback compares food to TDEE once, skipping today, missing days and single-category days", () => {
-  assert.deepEqual(intakeSignal(diary, date), {
-    average: 1800,
-    count: 3,
-    direction: "turun",
-    tdee: 2000,
-  });
-  assert.equal(
-    intakeSignal({ ...diary, profile: { tdee: "1800" } }, date)?.direction,
-    "stabil",
+const profile = { ...diary.profile, weight: "70", startDate: shift(date, -7) };
+const auto = { ...diary, profile };
+test("Profile-only estimate uses elapsed logged days and TDEE, ignoring activity credit, empty days, today, future and partial logs", () => {
+  const original = JSON.stringify(auto);
+  const { energy, current, forecast, measured } = weightOutlook(
+    auto,
+    date,
+    date,
   );
+  assert.equal(measured, undefined);
+  assert.equal(current, 69.93);
+  assert.equal(energy.days, 3);
+  assert.equal(energy.average, 1800);
+  assert.equal(energy.recent, 3);
+  assert.equal(forecast.kg, 69.8);
+  assert.equal(forecast.delta, -0.1);
   assert.equal(
-    intakeSignal({ ...diary, profile: { tdee: "1600" } }, date)?.direction,
-    "naik",
+    weightOutlook(
+      {
+        ...auto,
+        walking: [],
+        profile: { ...profile, credit: "tidak", kcal: "2700" },
+      },
+      date,
+      date,
+    ).current,
+    current,
   );
+  assert.deepEqual(
+    weightOutlook({ ...auto, foods: [...auto.foods].reverse() }, date, date)
+      .energy,
+    energy,
+  );
+  assert.equal(mass(auto, date), 70);
+  assert.equal("forecast" in daily(auto, date), false);
+  assert.equal(JSON.stringify(auto), original);
+});
+test("A single logged day can move weight up, down or stay level without a weigh-in", () => {
+  for (const [intake, kg] of [
+    [2455, 70.05],
+    [1545, 69.95],
+    [2000, 70],
+  ]) {
+    const day = { ...auto, foods: meals(-1, intake) };
+    assert.equal(weightOutlook(day, date, date).current, kg);
+    assert.equal(weightOutlook(day, shift(date, -1), date).current, undefined);
+  }
   assert.equal(
-    intakeSignal({ ...diary, profile: { kcal: "1700" } }, date),
+    weightOutlook({ ...auto, foods: meals(0, 1000) }, date, date).current,
     undefined,
   );
   assert.equal(
-    intakeSignal({ ...diary, foods: diary.foods.slice(2) }, date),
+    weightOutlook({ ...auto, foods: meals(-1, 2000).slice(0, 1) }, date, date)
+      .current,
     undefined,
   );
-  assert.equal("forecast" in daily(diary, date), false);
+  assert.equal(weightOutlook(auto, shift(date, 1), date).energy, undefined);
+});
+test("A manual entry resets accumulated change. Correcting it recalculates days after the entry only", () => {
+  const corrected = {
+    ...auto,
+    weights: [weigh(1, 65), weigh(-5, 72), weigh(-1, 69)],
+  };
+  const at = weightOutlook(corrected, shift(date, -1), date);
+  assert.equal(at.current, 69);
+  assert.equal(at.measured, 69);
+  assert.equal(at.energy.days, 0);
+  assert.equal(weightOutlook(corrected, date, date).current, 68.98);
+  const earlier = weightOutlook(corrected, shift(date, -2), date).current;
+  corrected.weights[2].kg = 70;
+  assert.equal(weightOutlook(corrected, date, date).current, 69.98);
+  assert.equal(
+    weightOutlook(corrected, shift(date, -2), date).current,
+    earlier,
+  );
+  assert.equal(
+    weightOutlook({ ...corrected, foods: meals(-1, 1800) }, date, date).current,
+    69.98,
+  );
+  assert.equal(
+    weightOutlook({ ...corrected, foods: meals(-1, 2400) }, date, date).current,
+    70.04,
+  );
+});
+test("Missing profile fields never substitute a calorie target. Latest weight can replace missing profile weight", () => {
+  assert.equal(weightOutlook(diary, date, date).current, undefined);
+  assert.equal(
+    weightOutlook(
+      { ...auto, profile: { weight: "70", kcal: "2100" } },
+      date,
+      date,
+    ).current,
+    undefined,
+  );
+  assert.equal(
+    weightOutlook({ ...diary, weights: [weigh(-1, 70)] }, date, date).current,
+    69.98,
+  );
+  const trend = weightOutlook(
+    { ...diary, profile: {}, weights: [weigh(-8, 71), weigh(-1, 70)] },
+    date,
+    date,
+  );
+  assert.equal(trend.forecast.kg, 68.9);
+});
+test("Older logs inform the running estimate only, and skipped dates are never zero-intake days", () => {
+  const old = {
+    ...auto,
+    profile: { ...profile, startDate: "" },
+    foods: meals(-20, 1545),
+  };
+  const result = weightOutlook(old, date, date);
+  assert.equal(result.energy.start, shift(date, -20));
+  assert.equal(result.current, 69.95);
+  assert.equal(result.forecast, undefined);
+  assert.equal(
+    weightOutlook({ ...old, profile }, date, date).current,
+    undefined,
+  );
 });

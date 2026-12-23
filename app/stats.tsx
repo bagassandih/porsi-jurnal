@@ -8,7 +8,7 @@ import {
   Droplets,
   ChevronRight,
 } from "lucide-react";
-import { Diary, iso, round, shift } from "./data";
+import { Diary, iso, shift } from "./data";
 import {
   group,
   weekSummary,
@@ -101,8 +101,6 @@ export function Stats({
   const share = macros.map((x) => (x * 100) / total);
   const ws = weights.filter((x) => x.date >= from);
   const p = data.profile,
-    now = weights.at(-1)?.kg || Number(p.weight),
-    goal = Number(p.goal),
     initial = Number(p.startWeight) || weights[0]?.kg || Number(p.weight);
   const monthStart = date.slice(0, 8) + "01";
   const calendar = Array.from(
@@ -237,22 +235,14 @@ export function Stats({
               <ChevronRight size={16} />
             </button>
           </section>
-          <WeightCard data={data} date={date} log={log} points={ws}>
-            {Boolean(initial && goal && now && initial !== goal) && (
-              <>
-                <div className="meter">
-                  <i
-                    style={{
-                      width: ratio(now - initial, goal - initial) * 100 + "%",
-                    }}
-                  />
-                </div>
-                <small>
-                  Awal {kilos(initial)} · Perubahan{" "}
-                  {kilos(round(now - initial))}
-                </small>
-              </>
-            )}
+          <WeightCard
+            data={data}
+            date={date}
+            log={log}
+            points={ws}
+            from={from}
+            initial={initial}
+          >
             <details>
               <summary>Riwayat timbang · {ws.length}</summary>
               {[...ws].reverse().map((w) => (

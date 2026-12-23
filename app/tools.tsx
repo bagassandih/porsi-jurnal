@@ -1,4 +1,4 @@
-import { weightTrend, kilos } from "./weight";
+import { weightOutlook, kilos } from "./weight";
 import { Progress } from "./progress";
 import { NutrientSummary } from "./nutrients";
 import { daily, frequent } from "./metrics";
@@ -140,7 +140,7 @@ type Sheet = { date: string; data: Diary; save: (d: Diary) => void };
 export function Log({ date, data, save, mode }: Sheet & { mode: string }) {
   const water = mode === "Minum",
     weight = mode === "Berat";
-  const trend = weight ? weightTrend(data.weights, date) : undefined;
+  const trend = weight ? weightOutlook(data, date) : undefined;
   const records = (data.hydration || []).filter((x) => x.date === date);
   const [amount, set] = useState(
     water ? "250" : weight ? String(trend.measured ?? "") : "30",
@@ -175,8 +175,8 @@ export function Log({ date, data, save, mode }: Sheet & { mode: string }) {
             ? "Hasil sebelumnya " +
               kilos(trend.measured) +
               ". Simpan untuk mengoreksi catatan ini."
-            : (trend.forecast
-                ? "Perkiraan " + kilos(trend.forecast.current) + ". "
+            : (trend.current
+                ? "Perkiraan " + kilos(trend.current) + ". "
                 : "") + "Masukkan hasil timbangan untuk memperbarui tren."}
         </p>
       )}

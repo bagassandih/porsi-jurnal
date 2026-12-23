@@ -7,24 +7,28 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Diary, Weight } from "./data";
-import { fmt, n } from "./metrics";
-import { daysBetween, intakeSignal, kilos, weightTrend } from "./weight";
+import { fmt, n, ratio } from "./metrics";
+import { daysBetween, kilos, weightOutlook } from "./weight";
 
 const shortDate = (date: string) =>
   fmt(date, { day: "numeric", month: "short" });
 
 function Chart({
   points,
+  estimates,
   projection,
 }: {
   points: Weight[];
+  estimates: Weight[];
   projection?: Weight;
 }) {
-  if (!points.length || (!projection && points.length < 2)) return null;
-  const start = points[0],
-    last = points.at(-1)!,
+  const series = [...points, ...estimates];
+  if (!series.length) return null;
+  const start = series[0],
+    last = series.at(-1)!,
     end = projection ?? last;
-  const values = [...points.map((w) => w.kg), end.kg];
+  if (end.date <= start.date) return null;
+  const values = [...series.map((w) => w.kg), end.kg];
   const low = Math.min(...values),
     span = Math.max(...values) - low;
   const x = (w: Weight) =>
@@ -47,6 +51,30 @@ function Chart({
           strokeLinejoin="round"
           points={points.map((w) => [x(w), y(w)].join(",")).join(" ")}
         />
+        {estimates.length > 0 && (
+          <>
+            <polyline
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeDasharray="2 4"
+              strokeLinecap="round"
+              points={estimates.map((w) => [x(w), y(w)].join(",")).join(" ")}
+            />
+            <circle
+              r="4"
+              cx={x(last)}
+              cy={y(last)}
+              stroke="currentColor"
+              strokeWidth="2"
+              fill="var(--paper)"
+            >
+              <title>
+                Estimasi {fmt(last.date)} · {kilos(last.kg)}
+              </title>
+            </circle>
+          </>
+        )}
         {projection && (
           <>
             <line
@@ -85,7 +113,7 @@ function Chart({
           {shortDate(start.date)} · {kilos(start.kg)}
         </small>
         <small>
-          {projection && "Perkiraan · "}
+          {(projection || estimates.length > 0) && "Est. "}
           {shortDate(end.date)} · {kilos(end.kg)}
         </small>
       </figcaption>
@@ -98,21 +126,30 @@ export function WeightCard({
   date,
   log,
   points,
+  from,
+  initial,
   children,
 }: {
   data: Diary;
   date: string;
   log: () => void;
   points?: Weight[];
+  from?: string;
+  initial?: number;
   children?: ReactNode;
 }) {
-  const { latest, measured, forecast, count, nextWeighIn } = weightTrend(
-    data.weights,
+  const { latest, measured, current, forecast, count, energy } = weightOutlook(
+    data,
     date,
   );
-  const signal = !forecast ? intakeSignal(data, date) : undefined;
-  const kg =
-    measured ?? forecast?.current ?? latest?.kg ?? Number(data.profile.weight);
+  const kg = current ?? latest?.kg ?? Number(data.profile.weight);
+  const estimates =
+    energy?.days && points
+      ? energy.path.filter((w) => !from || w.date >= from)
+      : [];
+  const difference = energy
+    ? Math.round((energy.current - energy.base) * 100) / 100
+    : 0;
   const goal = Number(data.profile.goal);
   const Icon =
     forecast?.delta > 0
@@ -134,7 +171,7 @@ export function WeightCard({
           <small>
             {measured
               ? "Hasil timbang"
-              : forecast
+              : current
                 ? "Perkiraan"
                 : latest
                   ? "Timbang terakhir"
@@ -142,11 +179,11 @@ export function WeightCard({
           </small>
           <strong>{kg ? kilos(kg) : "—"}</strong>
           <small>
-            {measured || forecast
+            {current
               ? shortDate(date)
               : latest
                 ? fmt(latest.date)
-                : "Belum ditimbang"}
+                : "Titik awal"}
           </small>
         </div>
         {forecast ? (
@@ -164,75 +201,102 @@ export function WeightCard({
           )
         )}
       </div>
-      {forecast ? (
-        <>
-          <div className="weightDirection">
-            <Icon size={19} aria-hidden="true" />
-            {forecast.delta
-              ? (forecast.delta > 0 ? "Naik " : "Turun ") +
-                kilos(Math.abs(forecast.delta))
-              : "Stabil"}{" "}
-            dalam 7 hari
-          </div>
-          <small>
-            Berdasarkan tren dari {count} hasil timbang.
-            {!measured &&
-              latest &&
-              " Terakhir " +
-                kilos(latest.kg) +
-                " pada " +
-                shortDate(latest.date) +
-                "."}
-          </small>
-        </>
-      ) : (
-        <>
-          {signal && (
-            <p>
-              Kalau catatan makan lengkap dan pola ini berlanjut, beratmu{" "}
-              <b>cenderung {signal.direction}</b>. Rata-rata {n(signal.average)}{" "}
-              kkal/hari dari {signal.count} hari tercatat, dengan TDEE{" "}
-              {n(signal.tdee)} kkal/hari.
-            </p>
-          )}
-          <small>
-            {nextWeighIn && nextWeighIn > date
-              ? "Timbang lagi mulai " +
-                fmt(nextWeighIn) +
-                " untuk melihat perkiraan dalam kg."
-              : latest && daysBetween(latest.date, date) >= 7
-                ? "Perbarui hasil timbang untuk mengecek tren."
-                : latest
-                  ? "Cek kembali hasil timbang sebelum melihat tren."
-                  : "Catat dua hasil timbang dengan jarak minimal 7 hari dalam 28 hari terakhir untuk melihat perkiraan dalam kg."}
-          </small>
-        </>
+      {forecast && (
+        <div className="weightDirection">
+          <Icon size={19} aria-hidden="true" />
+          {forecast.delta
+            ? (forecast.delta > 0 ? "Naik " : "Turun ") +
+              kilos(Math.abs(forecast.delta))
+            : "Stabil"}{" "}
+          dalam 7 hari ke depan
+        </div>
       )}
-      {points && <Chart points={points} projection={forecast} />}
+      {energy ? (
+        <>
+          {energy.days > 0 && (
+            <small>
+              {difference === 0
+                ? "Tetap"
+                : (difference > 0 ? "Naik " : "Turun ") +
+                  kilos(Math.abs(difference))}{" "}
+              dari {latest ? "hasil timbang" : "berat profil"}{" "}
+              {kilos(energy.base)} pada {shortDate(energy.start)} ·{" "}
+              {energy.days} hari dihitung.
+            </small>
+          )}
+          {forecast ? (
+            <small>
+              Proyeksi memakai rata-rata {n(energy.average)} kkal/hari dari{" "}
+              {energy.recent} hari tercatat dan TDEE {n(energy.tdee)} kkal/hari.
+            </small>
+          ) : (
+            <small>
+              Belum ada cukup catatan makan dalam 7 hari terakhir untuk proyeksi
+              baru.
+            </small>
+          )}
+        </>
+      ) : forecast ? (
+        <small>Berdasarkan tren dari {count} hasil timbang.</small>
+      ) : (
+        <small>
+          {!kg || !(Number(data.profile.tdee) > 0)
+            ? "Lengkapi berat dan TDEE di Profil → Data pribadi untuk estimasi otomatis."
+            : "Catat makan di minimal dua kategori dalam sehari. Estimasi diperbarui keesokan harinya."}
+        </small>
+      )}
+      {points && (
+        <Chart points={points} estimates={estimates} projection={forecast} />
+      )}
       {forecast && goal > 0 && <small>Target {kilos(goal)}</small>}
       <details className="weightHelp">
         <summary>
           Cara menghitung <ChevronDown size={16} />
         </summary>
         <p>
-          Hasil timbang menggantikan perkiraan pada tanggal yang sama. Porsi
-          memperbarui proyeksi dari hasil timbang terbaru dalam 7 hari terakhir.
+          Berat profil menjadi patokan pada tanggal mulai target atau hari
+          pertama yang bisa dihitung. Hasil timbang menggantikan estimasi di
+          tanggal itu dan menjadi patokan baru. Makanan hari itu memengaruhi
+          estimasi keesokan harinya.
         </p>
         <p>
-          Porsi mengambil nilai tengah laju perubahan dari pasangan hasil
-          timbang yang berjarak minimal 7 hari dalam 28 hari terakhir. Perkiraan
-          bisa berbeda dari hasil timbangan.
+          Porsi membandingkan asupan dengan kebutuhan energi harian (TDEE) di
+          Profil. Aktivitas rutin sudah termasuk dalam TDEE. Hari kosong dan
+          hari dengan satu kategori makan dilewati.
         </p>
-        {!forecast && (
+        <p>
+          Proyeksi memakai rata-rata asupan dari hari yang memenuhi syarat dalam
+          7 hari sebelumnya. Catatan makan yang belum lengkap dan perubahan
+          cairan tubuh bisa membuat angka timbangan berbeda.
+        </p>
+        {!energy && (
           <p>
-            Jika riwayat timbang belum cukup, Porsi membandingkan asupan dengan
-            perkiraan kebutuhan energi harian (TDEE) di Profil. Dari 7 hari
-            sebelumnya, perlu minimal 3 hari dengan dua kategori makan atau
-            lebih. Selisih hingga 5% dianggap stabil. Catatan yang belum lengkap
-            bisa membuat perkiraan meleset.
+            Jika data kalori belum cukup, Porsi bisa memakai tren hasil timbang
+            dari 28 hari terakhir, dengan jarak minimal 7 hari antarhasil yang
+            dibandingkan.
+          </p>
+        )}
+        {points && (
+          <p>
+            Garis utuh menunjukkan hasil timbang. Titik-titik menunjukkan
+            estimasi harian, sedangkan garis putus-putus menunjukkan proyeksi.
           </p>
         )}
       </details>
+      {Boolean(initial && goal && kg && initial !== goal) && (
+        <>
+          <div className="meter">
+            <i
+              style={{ width: ratio(kg - initial, goal - initial) * 100 + "%" }}
+            />
+          </div>
+          <small>
+            Awal {kilos(initial)} ·{" "}
+            {current && !measured ? "Estimasi perubahan" : "Perubahan"}{" "}
+            {kilos(kg - initial)}
+          </small>
+        </>
+      )}
       {children}
     </section>
   );
