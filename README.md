@@ -18,10 +18,10 @@ Pantau sisa kalori, makro, hidrasi, dan aktivitas pada tanggal yang dipilih. Gun
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
-  <img alt="Beranda Porsi dengan sisa kalori, progres makro, hidrasi, dan aktivitas harian" src="docs/dashboard.png">
+  <img alt="Beranda Porsi dengan sisa kalori, progres makro, hidrasi, dan aktivitas harian" src="docs/dashboard-light.png">
 </picture>
 
-Beranda dengan data contoh · [Mode terang](docs/dashboard.png) · [Mode gelap](docs/dashboard-dark.png) · 2560 × 2130
+Beranda dengan data contoh · [Mode terang](docs/dashboard-light.png) · [Mode gelap](docs/dashboard-dark.png) · 2560 × 2130
 
 Ketuk lingkaran untuk beralih antara kalori tersisa dan konsumsi. Ketuk label status untuk melihat arti warna berdasarkan persentase target. Warna menunjukkan progres pencatatan.
 
@@ -31,10 +31,10 @@ Pilih hari dari kalender untuk melihat catatan per waktu makan. Cari makanan ata
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/journal-dark.png">
-  <img alt="Jurnal Porsi dengan kalender mingguan, enam entri makanan, dan catatan aktivitas" src="docs/journal.png">
+  <img alt="Jurnal Porsi dengan kalender mingguan, enam entri makanan, dan catatan aktivitas" src="docs/journal-light.png">
 </picture>
 
-Jurnal dengan data contoh · [Mode terang](docs/journal.png) · [Mode gelap](docs/journal-dark.png) · 2560 × 2250
+Jurnal dengan data contoh · [Mode terang](docs/journal-light.png) · [Mode gelap](docs/journal-dark.png) · 2560 × 2250
 
 Tombol tambah membuka pilihan input. Ketuk atau geser entri untuk membuka bahan, edit, salin dan hapus. Hati menandai entri favorit. Pilihan simpan thumbnail menyertakan gambar kecil dalam jurnal. Data satu akun disimpan di satu baris Supabase dengan kebijakan RLS dan pemeriksaan revisi. Muat ulang untuk melihat perubahan dari perangkat lain. Gunakan ekspor berkala.
 
