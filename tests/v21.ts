@@ -82,6 +82,68 @@ test("Overlap only with confirmed steps and daily credit applied once", () => {
   assert.deepEqual(restored.walking, data.walking);
   assert.equal(budget(restored, date), 2360);
 });
+test("Legacy overlap cannot hide strength training from the ledger, budget or Coach", () => {
+  const lifting = {
+    ...data.workouts[1],
+    activity: "Angkat beban",
+    overlap: true,
+  };
+  const diary = { ...data, workouts: [lifting] };
+  const restored = preview(decode(JSON.stringify(diary)), blank);
+  for (const entry of [diary, restored]) {
+    assert.equal(energy(entry, date).exercise, 300);
+    assert.equal(energy(entry, date).active, 520);
+    assert.equal(budget(entry, date), 2360);
+    assert.equal(daily(entry, date).activeKcal, 520);
+  }
+  assert.equal(lifting.overlap, true);
+});
+test("Only marked walking and running sessions can be covered by positive step calories", () => {
+  const run = { ...data.workouts[0], id: "run", activity: "Lari", burned: 80 };
+  const lifting = {
+    ...data.workouts[1],
+    activity: "weight_training",
+    overlap: true,
+  };
+  const mixed = { ...data, workouts: [data.workouts[0], run, lifting] };
+  for (const mode of ["auto", "manual", "watch"] as const) {
+    const walking = [{ ...data.walking[0], mode }];
+    assert.equal(energy({ ...mixed, walking }, date).active, 520);
+  }
+  assert.equal(
+    energy({ ...mixed, walking: [{ date, count: 5, burned: 0 }] }, date)
+      .exercise,
+    478,
+  );
+  assert.equal(
+    energy({ ...mixed, workouts: [lifting, { ...run, overlap: false }] }, date)
+      .active,
+    600,
+  );
+  for (const activity of [
+    "Sepeda",
+    "Tinju",
+    "Renang",
+    "Jalan + angkat beban",
+    "Turun tangga",
+  ]) {
+    assert.equal(
+      energy({ ...data, workouts: [{ ...lifting, activity }] }, date).exercise,
+      300,
+    );
+  }
+  for (const activity of [
+    "Jalan kaki",
+    "brisk_walking",
+    "Jogging",
+    "outdoor_running",
+  ]) {
+    assert.equal(
+      energy({ ...data, workouts: [{ ...run, activity }] }, date).exercise,
+      0,
+    );
+  }
+});
 test("PlateLens reimport enriches exact matches, skips unknowns, protects user edits", () => {
   const source = decode(
     JSON.stringify({

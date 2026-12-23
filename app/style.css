@@ -1640,6 +1640,15 @@ fieldset {
   margin: 4px 0;
   color: var(--accent);
 }
+.stepPreview {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0;
+}
+.ledger > small {
+  display: block;
+  margin-bottom: 12px;
+}
 .ledger .between {
   margin: 0 0 9px;
   font-size: 14px;

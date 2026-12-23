@@ -8,7 +8,16 @@ import {
   Activity,
 } from "lucide-react";
 import { Diary, Workout, Estimate, round } from "./data";
-import { mass, estimate, sports, energy, included, speeds } from "./energy";
+import {
+  mass,
+  estimate,
+  sports,
+  energy,
+  included,
+  speeds,
+  canOverlap,
+  activityTotals,
+} from "./energy";
 import { n, fmt, sum } from "./metrics";
 import type { Open } from "./journal";
 type Props = { data: Diary; date: string; save: (d: Diary) => void };
@@ -74,7 +83,7 @@ function Calories({
       </div>
       {!auto && (
         <label>
-          Kalori aktif{" "}
+          {walking ? "Kalori langkah" : "Kalori aktif"}{" "}
           {value.mode === "watch" ? "dari jam (ketik manual)" : "(kkal)"}
           <input
             type="number"
@@ -95,6 +104,7 @@ function Calories({
 }
 export function Steps({ data, date, save }: Props) {
   const { walk, workouts } = energy(data, date),
+    eligible = workouts.filter(canOverlap),
     kg = mass(data, date);
   const [count, set] = useState(String(walk?.count ?? "")),
     [stride, length] = useState(
@@ -103,13 +113,8 @@ export function Steps({ data, date, save }: Props) {
       ),
     ),
     [v, edit] = useState<Estimate>({ intensity: 1, mode: "auto", ...walk }),
-    [covered, mark] = useState(
-      workouts
-        .filter(
-          (w) =>
-            w.overlap ?? sports.slice(0, 2).some((s) => s[1].test(w.activity)),
-        )
-        .map((w) => w.id),
+    [covered, mark] = useState(() =>
+      eligible.filter((w) => w.overlap !== false).map((w) => w.id),
     );
   const distance = (+count * +stride) / 100000,
     kcal = stride
@@ -121,6 +126,22 @@ export function Steps({ data, date, save }: Props) {
         )
       : undefined;
   const burned = v.mode === "auto" ? kcal : v.burned;
+  const draft = {
+    date,
+    count: +count,
+    intensity: v.intensity,
+    mode: v.mode,
+    burned: +count ? burned : 0,
+    ...(stride ? { stride: +stride, distance } : {}),
+  };
+  const updateSession = (w: Workout) =>
+    w.date === date
+      ? { ...w, overlap: covered.includes(w.id) && canOverlap(w) }
+      : w;
+  const { exercise, active } = activityTotals(
+    workouts.map(updateSession),
+    draft,
+  );
   return (
     <form
       onSubmit={(e) => {
@@ -130,18 +151,9 @@ export function Steps({ data, date, save }: Props) {
           ...data,
           walking: [
             ...(data.walking || []).filter((x) => x.date !== date),
-            {
-              date,
-              count: +count,
-              intensity: v.intensity,
-              mode: v.mode,
-              burned: +count ? burned : 0,
-              ...(stride ? { stride: +stride, distance } : {}),
-            },
+            draft,
           ],
-          workouts: data.workouts?.map((w) =>
-            w.date === date ? { ...w, overlap: covered.includes(w.id) } : w,
-          ),
+          workouts: data.workouts?.map(updateSession),
         });
       }}
     >
@@ -183,14 +195,19 @@ export function Steps({ data, date, save }: Props) {
         value={v}
         change={(patch) => edit({ ...v, ...patch })}
       />
-      {workouts.length > 0 && +count > 0 && (
+      {v.mode !== "auto" && (
+        <small>
+          Masukkan kalori dari langkah saja. Olahraga lain dihitung terpisah.
+        </small>
+      )}
+      {eligible.length > 0 && draft.burned > 0 && (
         <>
           <h3 className="sectiontitle">Sudah termasuk dalam langkah?</h3>
           <p>
-            Centang sesi yang sudah dihitung. Kalorinya hanya masuk lewat
-            langkah.
+            Centang sesi jalan atau lari yang sudah tercakup dalam kalori
+            langkah agar tidak dihitung dua kali.
           </p>
-          {workouts.map((w) => (
+          {eligible.map((w) => (
             <label key={w.id} className="line">
               <input
                 type="checkbox"
@@ -207,6 +224,15 @@ export function Steps({ data, date, save }: Props) {
             </label>
           ))}
         </>
+      )}
+      {workouts.length > 0 && burned != null && count !== "" && (
+        <div className="stepPreview" aria-live="polite">
+          <small>
+            Langkah {n(draft.burned)} kkal + olahraga terpisah {n(exercise)}{" "}
+            kkal
+          </small>
+          <strong>{n(active)} kkal aktif</strong>
+        </div>
       )}
       <button
         className="primary"
@@ -265,6 +291,7 @@ export function WorkoutFields({
   const patch = (v: Partial<Workout>) => edit({ ...w, ...v }),
     kg = mass(data, w.date);
   const kcal = estimate(w.activity, w.seconds, kg, w.intensity ?? 1);
+  const overlap = workoutOverlap(w, data);
   return (
     <>
       <div className="chips">
@@ -315,27 +342,29 @@ export function WorkoutFields({
         </label>
       </div>
       <Calories {...{ kg, kcal }} value={w} change={patch} />
-      <label className="line">
-        <input
-          type="checkbox"
-          checked={overlaps(w, data)}
-          onChange={(e) => patch({ overlap: e.target.checked })}
-        />
-        Sudah termasuk di langkah harian
-      </label>
-      {overlaps(w, data) && (
+      {canOverlap(w) && (
+        <label className="line">
+          <input
+            type="checkbox"
+            checked={!!overlap}
+            onChange={(e) => patch({ overlap: e.target.checked })}
+          />
+          Sudah termasuk di langkah harian
+        </label>
+      )}
+      {overlap && (
         <small>
-          Kalori sesi ini dikecualikan saat langkah hari ini dikonfirmasi.
+          Sesi ini dihitung lewat langkah jika kalori langkah lebih dari nol.
         </small>
       )}
     </>
   );
 }
-function overlaps(w: Workout, data: Diary) {
+function workoutOverlap(w: Workout, data: Diary) {
+  if (!canOverlap(w)) return false;
   return (
     w.overlap ??
-    (!!energy(data, w.date).walk?.count &&
-      sports.slice(0, 2).some((s) => s[1].test(w.activity)))
+    (data.walking?.some((x) => x.date === w.date && x.count > 0) || undefined)
   );
 }
 export function finalWorkout(w: Workout, data: Diary): Workout {
@@ -344,7 +373,7 @@ export function finalWorkout(w: Workout, data: Diary): Workout {
     id: w.id || crypto.randomUUID(),
     activity: w.activity.trim(),
     burned: calculated(w, data)!,
-    overlap: energy(data, w.date).walk?.count ? overlaps(w, data) : w.overlap,
+    overlap: workoutOverlap(w, data),
   };
 }
 export function Exercise({
@@ -477,10 +506,18 @@ export function Ledger({
   date,
   open,
 }: Omit<Props, "save"> & { open: Open }) {
-  const { exercise, active, base, steps, goal, added, percent } = energy(
-    data,
-    date,
-  );
+  const {
+    exercise,
+    active,
+    base,
+    steps,
+    goal,
+    added,
+    percent,
+    workouts,
+    walk,
+  } = energy(data, date);
+  const covered = workouts.filter((w) => included(w, walk)).length;
   const eaten = sum(
       data.foods.filter((f) => f.date === date),
       "kcal",
@@ -509,6 +546,11 @@ export function Ledger({
           </div>
         ))}
       </div>
+      {covered > 0 && (
+        <small>
+          {covered} sesi jalan atau lari sudah dihitung dalam langkah.
+        </small>
+      )}
       <div className="between">
         <strong>{left < 0 ? "Di atas target" : "Sisa target"}</strong>
         <strong>{n(Math.abs(left))} kkal</strong>

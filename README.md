@@ -71,7 +71,7 @@ Vercel terhubung ke branch `main` di `bagassandih/porsi-jurnal`. Setiap push ke 
 
 ## Aktivitas dan Coach
 
-Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka dari impor dipertahankan sampai kamu memilih estimasi. Mode Smartwatch menerima angka yang kamu ketik dari jam. Langkah adalah total harian. Tandai sesi yang tercakup dalam angka langkah agar energi sesi itu tidak dihitung lagi. Langkah lama tanpa kalori menunggu konfirmasi. Target tetap menjadi pilihan awal bila belum ada pengaturan. Persentase di Profil berlaku untuk semua tanggal.
+Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka dari impor dipertahankan sampai kamu memilih estimasi. Mode Smartwatch menerima angka yang kamu ketik dari jam. Masukkan total langkah harian dan kalori dari langkah saja. Tandai sesi jalan atau lari yang sudah tercakup agar kalorinya dihitung sekali. Angkat beban dan olahraga lain tetap dihitung terpisah, termasuk pada catatan lama. Cek total aktif sebelum mengonfirmasi langkah. Langkah lama tanpa kalori menunggu konfirmasi. Target tetap menjadi pilihan awal bila belum ada pengaturan. Persentase di Profil berlaku untuk semua tanggal.
 
 Kalori aktif menggunakan perkiraan (MET − 1) × berat dalam kg × durasi dalam jam dengan intensitas perwakilan dari [Compendium of Physical Activities](https://pacompendium.com/). Berat diambil dari timbangan terakhir sampai tanggal itu, lalu dari profil jika tidak ada. Untuk langkah, perkiraan awal panjang langkah sebesar 41,4% tinggi bisa diubah. Durasi diperkirakan dari jarak dan tempo jalan. Angka ini perkiraan dan bisa berbeda dari hasil alat.
 
