@@ -1,3 +1,5 @@
+import { WeightCard } from "./weight-card";
+import { kilos } from "./weight";
 import { useState } from "react";
 import {
   Award,
@@ -5,7 +7,6 @@ import {
   Flame,
   Droplets,
   ChevronRight,
-  Scale,
 } from "lucide-react";
 import { Diary, iso, round, shift } from "./data";
 import {
@@ -98,9 +99,7 @@ export function Stats({
   const macros = keys.map((k, i) => sum(history, k) * [4, 4, 9][i]),
     total = macros.reduce((a, b) => a + b, 0) || 1;
   const share = macros.map((x) => (x * 100) / total);
-  const ws = weights.filter((x) => x.date >= from),
-    min = Math.min(...ws.map((x) => x.kg)),
-    max = Math.max(...ws.map((x) => x.kg));
+  const ws = weights.filter((x) => x.date >= from);
   const p = data.profile,
     now = weights.at(-1)?.kg || Number(p.weight),
     goal = Number(p.goal),
@@ -238,48 +237,7 @@ export function Stats({
               <ChevronRight size={16} />
             </button>
           </section>
-          <section className="card pad">
-            <div className="between">
-              <h2>Berat badan</h2>
-              <button className="small" onClick={log}>
-                <Scale size={16} />
-                Catat
-              </button>
-            </div>
-            <p>
-              {now ? now + " kg" : "Belum ada data"} · Target {goal || "—"} kg
-            </p>
-            {ws.length > 1 && (
-              <svg viewBox="0 0 340 96" className="weightChart">
-                <polyline
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                  points={ws
-                    .map((x, i) =>
-                      [
-                        8 + (324 * i) / (ws.length - 1),
-                        83 - (68 * (x.kg - min)) / (max - min || 1),
-                      ].join(","),
-                    )
-                    .join(" ")}
-                />
-                {ws.map((x, i) => (
-                  <circle
-                    key={x.date}
-                    r="4"
-                    cx={8 + (324 * i) / (ws.length - 1)}
-                    cy={83 - (68 * (x.kg - min)) / (max - min || 1)}
-                    fill="currentColor"
-                  >
-                    <title>
-                      {fmt(x.date)} · {x.kg} kg
-                    </title>
-                  </circle>
-                ))}
-              </svg>
-            )}
+          <WeightCard data={data} date={date} log={log} points={ws}>
             {Boolean(initial && goal && now && initial !== goal) && (
               <>
                 <div className="meter">
@@ -290,23 +248,24 @@ export function Stats({
                   />
                 </div>
                 <small>
-                  {initial} kg awal · {round(now - initial)} kg perubahan
+                  Awal {kilos(initial)} · Perubahan{" "}
+                  {kilos(round(now - initial))}
                 </small>
               </>
             )}
             <details>
               <summary>Riwayat timbang · {ws.length}</summary>
-              {ws.reverse().map((w) => (
+              {[...ws].reverse().map((w) => (
                 <button
                   className="detail"
                   key={w.date}
                   onClick={() => visit(w.date)}
                 >
-                  {fmt(w.date)} · {w.kg} kg <ChevronRight />
+                  {fmt(w.date)} · {kilos(w.kg)} <ChevronRight />
                 </button>
               ))}
             </details>
-          </section>
+          </WeightCard>
         </div>
         <div className="stack">
           <section className="card pad">

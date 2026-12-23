@@ -1,3 +1,4 @@
+import { weightTrend, kilos } from "./weight";
 import { energy, included } from "./energy";
 import { ActivityPanel } from "./activity";
 import { useState, useRef, useEffect } from "react";
@@ -580,7 +581,7 @@ export function Journal({
 
 function OtherRecords({ data, date, open }: Props) {
   const { walk, workouts } = energy(data, date);
-  const kg = data.weights.find((w) => w.date === date)?.kg;
+  const { measured, forecast } = weightTrend(data.weights, date);
   const fluid = data.hydration
     ?.filter((w) => w.date === date)
     .reduce((a, w) => a + w.ml, 0);
@@ -604,7 +605,11 @@ function OtherRecords({ data, date, open }: Props) {
           {
             label: "Berat badan",
             action: "Berat",
-            value: kg ? kg + " kg" : "",
+            value: measured
+              ? kilos(measured)
+              : forecast
+                ? "Est. " + kilos(forecast.current)
+                : "",
             icon: Scale,
           },
         ] as const

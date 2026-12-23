@@ -1,3 +1,4 @@
+import { weightTrend, kilos } from "./weight";
 import { Progress } from "./progress";
 import { NutrientSummary } from "./nutrients";
 import { daily, frequent } from "./metrics";
@@ -139,13 +140,10 @@ type Sheet = { date: string; data: Diary; save: (d: Diary) => void };
 export function Log({ date, data, save, mode }: Sheet & { mode: string }) {
   const water = mode === "Minum",
     weight = mode === "Berat";
+  const trend = weight ? weightTrend(data.weights, date) : undefined;
   const records = (data.hydration || []).filter((x) => x.date === date);
   const [amount, set] = useState(
-    water
-      ? "250"
-      : weight
-        ? String(data.weights.find((w) => w.date === date)?.kg || "")
-        : "30",
+    water ? "250" : weight ? String(trend.measured ?? "") : "30",
   );
   return (
     <form
@@ -171,6 +169,17 @@ export function Log({ date, data, save, mode }: Sheet & { mode: string }) {
       }}
     >
       <p>{fmt(date)}</p>
+      {weight && (
+        <p className="weighNote">
+          {trend.measured
+            ? "Hasil sebelumnya " +
+              kilos(trend.measured) +
+              ". Simpan untuk mengoreksi catatan ini."
+            : (trend.forecast
+                ? "Perkiraan " + kilos(trend.forecast.current) + ". "
+                : "") + "Masukkan hasil timbangan untuk memperbarui tren."}
+        </p>
+      )}
       {water && (
         <div className="chips">
           {[150, 250, 350, 500].map((v) => (

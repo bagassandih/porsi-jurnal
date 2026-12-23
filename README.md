@@ -42,6 +42,10 @@ Tombol tambah membuka pilihan input. Ketuk atau geser entri untuk membuka bahan,
 
 Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Grafik harian menampilkan hingga 366 hari terakhir. Ringkasan **Semua** mencakup seluruh riwayat.
 
+Di **Beranda** atau **Statistik**, buka **Berat badan** lalu pilih **Catat** atau **Koreksi**. Satu tanggal menyimpan satu hasil timbang. Garis putus-putus di Statistik menunjukkan perkiraan 7 hari ke depan. Hasil timbang menggantikan perkiraan di tanggal yang sama. Perkiraan tidak masuk ke riwayat atau perhitungan kalori olahraga.
+
+Porsi menghitung median laju perubahan dari pasangan hasil timbang yang berjarak minimal 7 hari dalam 28 hari terakhir. Proyeksi dimulai dari hasil terakhir yang berusia maksimal 7 hari. Jika datanya belum cukup, Porsi dapat menampilkan arah perubahan berdasarkan rata-rata asupan dibanding TDEE di Profil. Dari 7 hari sebelumnya, minimal 3 hari harus mencakup dua kategori makan atau lebih. Porsi menganggap selisih hingga 5% stabil. Ini perkiraan kasar dan sangat bergantung pada kelengkapan jurnal.
+
 ## Integrasi
 
 - Label gizi memakai Tesseract.js di perangkat dengan bahasa Indonesia dan Inggris. Periksa takaran saji dan nilai kosong. Aset dan lisensi ada di public/ocr.

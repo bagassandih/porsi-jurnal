@@ -2388,3 +2388,63 @@ body:has(.typing) .coachTab[aria-pressed="false"]::after {
 .progressLine .elapsed {
   margin-left: auto;
 }
+
+/* Weight estimates and dated weigh-ins */
+.weightCard h2 {
+  font-size: 17px;
+}
+.weightValues {
+  display: flex;
+  gap: 18px;
+  margin: 16px 0;
+}
+.weightValues > div {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 2px;
+}
+.weightValues > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+.weightValues strong {
+  font-size: clamp(21px, 4vw, 26px);
+  letter-spacing: -0.04em;
+}
+.weightDirection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 780;
+  font-size: 14px;
+}
+.weightCard > small {
+  display: block;
+  margin: 5px 0;
+}
+.weightPlot {
+  margin: 8px 0 18px;
+}
+.weightPlot .weightChart {
+  display: block;
+  margin: 0;
+}
+.weightPlot small:last-child {
+  text-align: right;
+}
+.weightHelp summary {
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  padding: 12px 0 2px;
+  justify-content: flex-start;
+}
+.weightHelp + details {
+  margin-top: 16px;
+}
+.weighNote {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+}

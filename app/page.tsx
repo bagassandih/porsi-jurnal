@@ -33,6 +33,7 @@ import { Diary, blank, iso, shift, Food, meals, Profile, Key } from "./data";
 import { Fields, Import } from "./migrate";
 import { Auth, Setup, Logo } from "./access";
 import { Coach } from "./coach";
+import { WeightCard } from "./weight-card";
 import { Ledger, Steps, Exercise } from "./activity";
 import { Editor } from "./food";
 import { fmt, group, streak, n, colors, statuses } from "./metrics";
@@ -591,6 +592,11 @@ export default function Home() {
                   <Summary {...props} />
                   <MealOverview {...props} visit={() => move(1)} />
                   <Ledger {...props} />
+                  <WeightCard
+                    date={date}
+                    data={data}
+                    log={() => open("Berat")}
+                  />
                 </div>
                 <div className="stack side">
                   <section className="card pad shortcut">
