@@ -4,7 +4,7 @@ Jurnal makan dan aktivitas berbahasa Indonesia. Catat makanan, pantau makro, dan
 
 [Buka aplikasi](https://porsi-jurnal.vercel.app) · [Selected Works](https://bagassandih.my.id/#project)
 
-![Beranda Porsi dengan data contoh](docs/dashboard.png)
+![Halaman masuk Porsi dengan pilihan Masuk dan Daftar](docs/login.png)
 
 ## Mulai
 
@@ -12,15 +12,35 @@ Masuk dengan akun Porsi atau daftar lewat email. Buka tautan konfirmasi dan pemu
 
 Akun baru dapat langsung mengimpor ekspor PlateLens atau cadangan JSON Porsi. Pilihan lain adalah memasukkan data pribadi dan target harian sendiri. Angka awal pada formulir hanya contoh. Pengguna lama bisa mengakses impor dari Profil. Jika ada data lokal versi lama di browser yang sama, pilih Pulihkan jurnal lokal, simpan salinannya dan impor ke akun yang benar. File cadangan berisi data pribadi tanpa enkripsi.
 
-## Navigasi
+## Beranda
 
-Beranda merangkum progres, kalori per waktu makan dan neraca energi. Tombol tambah ada di kanan atas. Jurnal memuat kalender dan daftar entri. Cari makanan atau bahan lintas tanggal dan gunakan filter Favorit untuk mempersempit hasil. Pilih tanggal pada hasil untuk membuka hari tersebut. Coach tersedia di tengah navigasi utama. Semua menu mengikuti tanggal yang dipilih.
+Pantau sisa kalori, makro, hidrasi, dan aktivitas pada tanggal yang dipilih. Gunakan tombol **Tambah** untuk mencatat makanan atau olahraga.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img alt="Beranda Porsi dengan sisa kalori, progres makro, hidrasi, dan aktivitas harian" src="docs/dashboard.png">
+</picture>
+
+Beranda dengan data contoh · [Mode terang](docs/dashboard.png) · [Mode gelap](docs/dashboard-dark.png) · 2560 × 2130
+
+Ketuk lingkaran untuk beralih antara kalori tersisa dan konsumsi. Ketuk label status untuk melihat arti warna berdasarkan persentase target. Warna menunjukkan progres pencatatan.
 
 ## Jurnal
 
-Pilih hari dari kalender. Ketuk lingkaran untuk beralih antara sisa dan konsumsi. Ketuk label status untuk melihat ambang warna berdasarkan persentase target pengguna. Ini indikator pencatatan, bukan penilaian kesehatan. Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Grafik harian dibatasi 366 hari terakhir, ringkasan Semua tetap mencakup seluruh riwayat.
+Pilih hari dari kalender untuk melihat catatan per waktu makan. Cari makanan atau bahan lintas tanggal dan gunakan filter **Favorit** untuk mempersempit hasil. Pilih tanggal pada hasil pencarian untuk membuka jurnal hari itu.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/journal-dark.png">
+  <img alt="Jurnal Porsi dengan kalender mingguan, enam entri makanan, dan catatan aktivitas" src="docs/journal.png">
+</picture>
+
+Jurnal dengan data contoh · [Mode terang](docs/journal.png) · [Mode gelap](docs/journal-dark.png) · 2560 × 2250
 
 Tombol tambah membuka pilihan input. Ketuk atau geser entri untuk membuka bahan, edit, salin dan hapus. Hati menandai entri favorit. Pilihan simpan thumbnail menyertakan gambar kecil dalam jurnal. Data satu akun disimpan di satu baris Supabase dengan kebijakan RLS dan pemeriksaan revisi. Muat ulang untuk melihat perubahan dari perangkat lain. Gunakan ekspor berkala.
+
+## Statistik
+
+Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Grafik harian menampilkan hingga 366 hari terakhir. Ringkasan **Semua** mencakup seluruh riwayat.
 
 ## Integrasi
 
@@ -55,4 +75,4 @@ Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka d
 
 Kalori aktif menggunakan perkiraan (MET − 1) × berat dalam kg × durasi dalam jam dengan intensitas perwakilan dari [Compendium of Physical Activities](https://pacompendium.com/). Berat diambil dari timbangan terakhir sampai tanggal itu, lalu dari profil jika tidak ada. Untuk langkah, perkiraan awal panjang langkah sebesar 41,4% tinggi bisa diubah. Durasi diperkirakan dari jarak dan tempo jalan. Angka ini perkiraan dan bisa berbeda dari hasil alat.
 
-Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis NVIDIA memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Draf perlu dikonfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.
+Buka **Coach** di tengah navigasi utama. Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis NVIDIA memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Draf perlu dikonfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.
