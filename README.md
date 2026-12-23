@@ -45,6 +45,10 @@ npm run dev
 
 Buka [localhost](http://localhost:3000/). Untuk produksi, siapkan variabel yang sama di Vercel sebelum menjalankan `npm run build`. Fitur AI bersifat opsional dan terbatas pada akun terverifikasi sesuai `SCAN_EMAIL`. Simpan kunci NVIDIA di sisi server. Hindari memasukkan file ekspor pribadi ke Git.
 
+## Deployment
+
+Vercel terhubung ke branch `main` di `bagassandih/porsi-jurnal`. Setiap push ke branch itu memicu deployment produksi untuk [porsi-jurnal.vercel.app](https://porsi-jurnal.vercel.app/). Jalankan `npm test` dan `npm run build` sebelum push. Periksa status deployment pada commit di GitHub.
+
 ## Aktivitas dan Coach
 
 Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka dari impor dipertahankan sampai kamu memilih estimasi. Mode Smartwatch menerima angka yang kamu ketik dari jam. Langkah adalah total harian. Tandai sesi yang tercakup dalam angka langkah agar energi sesi itu tidak dihitung lagi. Langkah lama tanpa kalori menunggu konfirmasi. Target tetap menjadi pilihan awal bila belum ada pengaturan. Persentase di Profil berlaku untuk semua tanggal.
