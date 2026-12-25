@@ -282,7 +282,7 @@ summary,
 summary::-webkit-details-marker {
   display: none;
 }
-details[open] summary svg {
+details[open] > summary svg {
   transform: rotate(180deg);
 }
 details:first-child summary {
@@ -2447,4 +2447,82 @@ body:has(.typing) .coachTab[aria-pressed="false"]::after {
   padding: 12px 16px;
   border-radius: 14px;
   background: var(--bg);
+}
+
+.planEditor .seg {
+  margin-top: 16px;
+}
+.planEditor .between {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planEditor .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.planEditor .fields label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.planSource {
+  display: block;
+  margin-top: 10px;
+}
+.planPreview {
+  margin: 16px 0 10px;
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 18px;
+  font-size: 13px;
+}
+.planPreview strong {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.planPreview > .between {
+  margin-top: 6px;
+}
+.planPreview p {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.planMacros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.planMacros > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  background: var(--paper);
+  border-radius: 12px;
+}
+.planMacros b {
+  font-size: 16px;
+}
+.planHelp summary {
+  color: var(--accent);
+  font-size: 13px;
+  background: none;
+  padding: 12px 0;
+  justify-content: flex-start;
+}
+@media (max-width: 420px) {
+  .planPreview {
+    padding: 13px;
+  }
+  .planMacros > div {
+    padding: 8px;
+  }
+  .planMacros small {
+    font-size: 12px;
+  }
+  .planEditor .fields {
+    gap: 0 9px;
+  }
 }

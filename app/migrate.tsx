@@ -27,7 +27,15 @@ export function Fields({
       {(only || (Object.keys(labels) as Key[])).map((k) => (
         <label key={k}>
           {labels[k]}
-          {["credit", "balance", "display", "coach"].includes(k) ? (
+          {k === "targetMode" ? (
+            <select
+              value={value[k] || "manual"}
+              onChange={(e) => change({ ...value, targetMode: e.target.value })}
+            >
+              <option value="manual">Manual</option>
+              <option value="auto">Otomatis</option>
+            </select>
+          ) : ["credit", "balance", "display", "coach"].includes(k) ? (
             <select
               value={value[k] || ""}
               onChange={(e) => change({ ...value, [k]: e.target.value })}

@@ -65,9 +65,10 @@ export function budget(data: Diary, date: string) {
   return energy(data, date).goal;
 }
 export function targets(data: Diary, date: string) {
-  const { profile: p } = data,
-    extra =
-      p.balance === "ya" ? budget(data, date) - (Number(p.kcal) || 2000) : 0;
+  const { plan, added } = energy(data, date);
+  if (plan) return plan.macros;
+  const p = data.profile,
+    extra = p.balance === "ya" ? added : 0;
   return {
     p: Number(p.p) || 100,
     c: round((Number(p.c) || 250) + (extra * 0.6) / 4),

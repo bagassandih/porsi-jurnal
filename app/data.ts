@@ -74,7 +74,8 @@ export const labels = {
   steps: "Target langkah",
   startWeight: "Berat awal (kg)",
   startDate: "Mulai target",
-  weekly: "Perubahan (kg/minggu)",
+  weekly: "Target perubahan (kg/minggu)",
+  targetMode: "Mode target",
   bmr: "BMR (kkal)",
   tdee: "TDEE (kkal)",
   frame: "Ukuran rangka",
@@ -155,7 +156,8 @@ const personal: Record<Key, string> = {
   steps: "stepgoal",
   startWeight: "goalstartweight",
   startDate: "goalstartdate",
-  weekly: "targetweeklychange",
+  weekly: "targetweeklychange perubahankgminggu",
+  targetMode: "targetmode",
   bmr: "basalmetabolicrate",
   tdee: "totaldailyenergy",
   frame: "framesize",
@@ -738,6 +740,7 @@ export function preview(src: Source, old: Diary, us = false) {
             ? String(n)
             : "";
     }
+    if (k === "targetMode" && !["auto", "manual"].includes(v)) continue;
     if (v) profile[k] = v;
     else issues.push("Cek " + labels[k]);
   }

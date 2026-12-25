@@ -33,6 +33,8 @@ import { Diary, blank, iso, shift, Food, meals, Profile, Key } from "./data";
 import { Fields, Import } from "./migrate";
 import { Auth, Setup, Logo } from "./access";
 import { Coach } from "./coach";
+import { PlanEditor } from "./plan-editor";
+import { calculatePlan, dailyPlan } from "./plan";
 import { WeightCard } from "./weight-card";
 import { Ledger, Steps, Exercise } from "./activity";
 import { Editor } from "./food";
@@ -75,33 +77,47 @@ function Settings({
   theme: boolean;
   toggle: () => void;
 }) {
-  const [p, set] = useState<Profile>(data.profile);
+  const [p, set] = useState<Profile>(() => ({
+    ...data.profile,
+    ...(data.profile.weekly
+      ? { weekly: String(Math.round(Number(data.profile.weekly) * 100) / 100) }
+      : {}),
+  }));
+  const auto = p.targetMode === "auto";
+  const invalid = auto && !calculatePlan({ ...data, profile: p }, iso()).plan;
   const groups: [string, Key[]][] = [
-    ["Target harian", ["kcal", "p", "c", "f", "water", "steps"]],
+    [
+      "Target harian",
+      auto ? ["water", "steps"] : ["kcal", "p", "c", "f", "water", "steps"],
+    ],
     [
       "Data pribadi",
-      [
-        "name",
-        "height",
-        "weight",
-        "goal",
-        "birthday",
-        "age",
-        "sex",
-        "activity",
-        "objective",
-        "frame",
-        "startWeight",
-        "startDate",
-        "weekly",
-        "bmr",
-        "tdee",
-        "zone",
-      ],
+      auto
+        ? ["name", "frame", "startWeight", "startDate", "zone"]
+        : [
+            "name",
+            "height",
+            "weight",
+            "goal",
+            "birthday",
+            "age",
+            "sex",
+            "activity",
+            "objective",
+            "frame",
+            "startWeight",
+            "startDate",
+            "weekly",
+            "bmr",
+            "tdee",
+            "zone",
+          ],
     ],
     [
       "Preferensi",
-      ["display", "credit", "balance", "diet", "allergies", "coach"],
+      auto
+        ? ["display", "diet", "allergies", "coach"]
+        : ["display", "credit", "balance", "diet", "allergies", "coach"],
     ],
   ];
   return (
@@ -110,7 +126,7 @@ function Settings({
         className="card pad"
         onSubmit={(e) => {
           e.preventDefault();
-          save({ ...data, profile: p });
+          if (!invalid) save({ ...data, profile: p });
         }}
       >
         {groups.map(([title, only], i) => (
@@ -119,8 +135,9 @@ function Settings({
               {title}
               <ChevronDown />
             </summary>
+            {i === 0 && <PlanEditor data={data} value={p} change={set} />}
             <Fields only={only} value={p} change={set} />
-            {i === 2 && (
+            {i === 2 && !auto && (
               <p>
                 Pilih target tetap atau persentase kalori aktif dari langkah dan
                 olahraga. Jika diaktifkan, penyesuaian makro membagi energi
@@ -129,11 +146,15 @@ function Settings({
             )}
           </details>
         ))}
-        <p>
-          Target yang kosong memakai contoh 2.000 kkal, 100 g protein, 250 g
-          karbohidrat, 65 g lemak dan 2.000 ml cairan.
-        </p>
-        <button className="primary">Simpan profil</button>
+        {!auto && (
+          <p>
+            Target yang kosong memakai contoh 2.000 kkal, 100 g protein, 250 g
+            karbohidrat, 65 g lemak dan 2.000 ml cairan.
+          </p>
+        )}
+        <button className="primary" disabled={invalid}>
+          Simpan profil
+        </button>
       </form>
       <section className="card pad">
         <h2>Akun & data</h2>
@@ -403,6 +424,7 @@ export default function Home() {
   const name = profile.name?.trim().split(/\s/)[0] || account.split("@")[0];
   const today = iso(),
     hour = new Date().getHours();
+  const plan = dailyPlan(data, date);
   const props = { date, data, open, save },
     greeting =
       hour < 11 ? "pagi" : hour < 15 ? "siang" : hour < 18 ? "sore" : "malam";
@@ -764,11 +786,20 @@ export default function Home() {
             )}
             {modal === "Status" && (
               <>
-                <p>
-                  Kalori bersih dihitung dari asupan dikurangi aktivitas. Sisa
-                  target mengikuti persentase di Profil → Preferensi → Kalori
-                  aktivitas. Hari yang belum selesai bisa berubah.
-                </p>
+                {plan ? (
+                  <p>
+                    Target otomatis memakai TDEE {n(plan.tdee)} kkal dan
+                    penyesuaian {n(plan.adjustment)} kkal. Aktivitas rutin sudah
+                    termasuk. Catatan langkah dan olahraga tidak menambah target
+                    lagi.
+                  </p>
+                ) : (
+                  <p>
+                    Kalori bersih dihitung dari asupan dikurangi aktivitas. Sisa
+                    target mengikuti persentase di Profil → Preferensi → Kalori
+                    aktivitas. Hari yang belum selesai bisa berubah.
+                  </p>
+                )}
                 {statuses.map((s, i) => (
                   <p className="between" key={s}>
                     <b>

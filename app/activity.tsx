@@ -507,6 +507,7 @@ export function Ledger({
   open,
 }: Omit<Props, "save"> & { open: Open }) {
   const {
+    plan,
     exercise,
     active,
     base,
@@ -531,11 +532,16 @@ export function Ledger({
       </div>
       <div className="energyrows">
         {[
-          ["Target dasar", base],
+          plan ? ["TDEE", plan.tdee] : ["Target dasar", base],
           ["Langkah", steps],
           ["Olahraga terpisah", exercise],
           ["Total aktif", active],
-          ["Tambahan (" + percent + "%)", "+" + n(added)],
+          plan
+            ? [
+                "Penyesuaian",
+                (plan.adjustment > 0 ? "+" : "") + n(plan.adjustment),
+              ]
+            : ["Tambahan (" + percent + "%)", "+" + n(added)],
           ["Target akhir", goal],
           ["Dikonsumsi", eaten],
           ["Kalori bersih", Math.round(eaten - active)],
@@ -546,6 +552,13 @@ export function Ledger({
           </div>
         ))}
       </div>
+      {plan ? (
+        <small>Aktivitas sudah termasuk dalam TDEE. {plan.note}</small>
+      ) : (
+        data.profile.targetMode === "auto" && (
+          <small>Target manual dipakai sementara. Cek data di Profil.</small>
+        )
+      )}
       {covered > 0 && (
         <small>
           {covered} sesi jalan atau lari sudah dihitung dalam langkah.
@@ -556,7 +569,7 @@ export function Ledger({
         <strong>{n(Math.abs(left))} kkal</strong>
       </div>
       <button className="link" onClick={() => open("Status")}>
-        {percent ? "Target adaptif" : "Target tetap"}
+        {plan ? "Target otomatis" : percent ? "Target adaptif" : "Target tetap"}
         <ChevronRight size={15} />
       </button>
     </section>

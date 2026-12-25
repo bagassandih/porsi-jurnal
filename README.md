@@ -38,13 +38,21 @@ Jurnal dengan data contoh · [Mode terang](docs/journal-light.png) · [Mode gela
 
 Tombol tambah membuka pilihan input. Ketuk atau geser entri untuk membuka bahan, edit, salin dan hapus. Hati menandai entri favorit. Pilihan simpan thumbnail menyertakan gambar kecil dalam jurnal. Data satu akun disimpan di satu baris Supabase dengan kebijakan RLS dan pemeriksaan revisi. Muat ulang untuk melihat perubahan dari perangkat lain. Gunakan ekspor berkala.
 
+## Target otomatis
+
+Buka **Profil → Target harian → Otomatis**, pilih tujuan dan periksa pratinjau sebelum menyimpan. Masukkan besar perubahan mingguan sebagai angka positif. Tujuan menentukan arahnya. Profil lama tetap dalam mode manual sampai pemiliknya memilih mode otomatis. Beralih kembali ke Manual mengembalikan angka kalori, makro, BMR, TDEE dan pengaturan kredit aktivitas yang disimpan.
+
+Porsi mengestimasi energi istirahat dengan [Mifflin–St Jeor](https://pubmed.ncbi.nlm.nih.gov/2305711/) dan memperkirakan TDEE dengan [pengali aktivitas](https://pmc.ncbi.nlm.nih.gov/articles/PMC11679847/). Tanggal lahir diutamakan jika tersedia. Porsi memakai hasil timbang terbaru sampai tanggal yang dilihat, lalu berat profil bila belum ada hasil timbang. Estimasi berat tidak masuk kembali ke perhitungan. TDEE sudah mencakup aktivitas sehingga pencatatan olahraga tidak menambah target lagi.
+
+Porsi menggunakan model energi pada bagian Statistik untuk menghubungkan target mingguan dengan perkiraan penyesuaian harian. Batas aplikasi adalah 500 kkal/hari untuk defisit atau surplus. Batas bawah kalori memakai nilai tertinggi antara estimasi energi istirahat dan 1.500 kkal untuk laki-laki atau 1.200 kkal untuk perempuan. Defisit berhenti saat target berat tercapai atau IMT mencapai 18,5. Porsi membagi energi menjadi 25% protein, 50% karbohidrat dan 25% lemak, lalu membulatkan gram. Angka ini merupakan pilihan desain untuk perkiraan umum bagi orang dewasa yang tidak hamil atau menyusui. Target yang ditetapkan tenaga kesehatan bisa dimasukkan di mode manual.
+
 ## Statistik
 
 Grafik memakai target saat ini. Rata-rata hanya mencakup hari yang tercatat. Grafik harian menampilkan hingga 366 hari terakhir. Ringkasan **Semua** mencakup seluruh riwayat.
 
 Di **Beranda** atau **Statistik**, buka **Berat badan** lalu pilih **Catat** atau **Koreksi**. Satu tanggal menyimpan satu hasil timbang. Garis putus-putus di Statistik menunjukkan perkiraan 7 hari ke depan. Hasil timbang menggantikan perkiraan di tanggal yang sama. Perkiraan tidak masuk ke riwayat atau perhitungan kalori olahraga.
 
-Estimasi otomatis memakai berat dan TDEE di **Profil → Data pribadi**. Berat profil berlaku sejak tanggal mulai target atau hari pertama dengan asupan yang bisa dihitung. Porsi menghitung perubahan dari asupan harian dibandingkan dengan TDEE, yang sudah mencakup aktivitas rutin. Hanya hari yang telah lewat dengan minimal dua kategori makan yang dihitung. Setiap hasil timbang menjadi titik awal baru pada pagi tanggal tersebut. Makanan hari itu memengaruhi estimasi esok hari.
+Estimasi berat memakai TDEE otomatis atau nilai manual di **Profil → Data pribadi**. Berat profil berlaku sejak tanggal mulai target atau hari pertama dengan asupan yang bisa dihitung. Porsi menghitung perubahan dari asupan harian dibandingkan dengan TDEE, yang sudah mencakup aktivitas rutin. Hanya hari yang telah lewat dengan minimal dua kategori makan yang dihitung. Setiap hasil timbang menjadi titik awal baru pada pagi tanggal tersebut. Makanan hari itu memengaruhi estimasi esok hari.
 
 Perkiraan 7 hari ke depan mengasumsikan rata-rata asupan dari hari yang memenuhi syarat dalam 7 hari sebelumnya tetap sama. Perhitungan mengadaptasi [model keseimbangan energi linear Hall dan Chow](https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505/) untuk orang dewasa. Ini perkiraan kasar. Catatan yang kurang lengkap, TDEE yang meleset, dan perubahan cairan tubuh dapat memengaruhi selisih dengan timbangan. Jika data energi belum cukup, Porsi bisa memakai tren hasil timbang dalam 28 hari terakhir.
 

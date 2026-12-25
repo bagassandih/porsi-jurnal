@@ -1,3 +1,5 @@
+import { dailyPlan } from "./plan";
+export { mass } from "./plan";
 import type { Diary, Workout, Walk } from "./data";
 // Representative intensity bands from https://pacompendium.com/ (2024 adult).
 const separateSports = [
@@ -14,15 +16,6 @@ export const sports = [
   ...separateSports,
 ] as const;
 export const speeds = [3.5, 5, 6];
-export function mass(d: Diary, date: string) {
-  return (
-    d.weights
-      .filter((w) => w.date <= date)
-      .sort((a, b) => b.date.localeCompare(a.date))[0]?.kg ||
-    Number(d.profile.weight) ||
-    0
-  );
-}
 export function estimate(
   activity: string,
   seconds: number,
@@ -59,8 +52,9 @@ export function energy(data: Diary, date: string) {
   const walk = data.walking?.find((w) => w.date === date),
     workouts = (data.workouts || []).filter((w) => w.date === date);
   const { exercise, steps, active } = activityTotals(workouts, walk);
-  const base = Number(data.profile.kcal) || 2000,
-    credit = data.profile.credit,
+  const plan = dailyPlan(data, date),
+    base = plan?.kcal || Number(data.profile.kcal) || 2000,
+    credit = plan ? "tidak" : data.profile.credit,
     percent =
       credit === "ya"
         ? 100
@@ -69,6 +63,7 @@ export function energy(data: Diary, date: string) {
           : 0;
   const added = Math.round((active * percent) / 100);
   return {
+    plan,
     walk,
     workouts,
     exercise,

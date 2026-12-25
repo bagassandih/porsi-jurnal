@@ -1,3 +1,4 @@
+import { advance, dailyPlan } from "./plan";
 import { Diary, Weight, iso, round, shift } from "./data";
 
 export const daysBetween = (a: string, b: string) =>
@@ -49,14 +50,6 @@ export function weightTrend(weights: Weight[], date: string) {
   };
 }
 
-// Linearized adult energy balance around the latest known weight.
-// Mean parameters from Hall & Chow, https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505/
-// d(change)/dt = (intake - baseline TDEE - 22 * change) / 9100.
-// Integrate at constant intake over each logged day, keeping full precision.
-function advance(change: number, balance: number, days = 1) {
-  return change + (balance / 22 - change) * -Math.expm1((-22 * days) / 9100);
-}
-
 function loggedDays(data: Diary, before: string) {
   const logs = new Map<string, { meals: Set<string>; kcal: number }>();
   for (const f of data.foods) {
@@ -80,7 +73,7 @@ function energyEstimate(
   latest: Weight | undefined,
   today: string,
 ) {
-  const tdee = Number(data.profile.tdee);
+  const tdee = dailyPlan(data, date)?.tdee ?? Number(data.profile.tdee);
   const base = latest?.kg ?? Number(data.profile.weight);
   if (
     !(base > 0 && base <= 999 && tdee > 0 && Number.isFinite(tdee)) ||

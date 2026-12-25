@@ -1,3 +1,5 @@
+import { PlanEditor } from "./plan-editor";
+import { calculatePlan } from "./plan";
 import { Progress } from "./progress";
 import { useState, useEffect } from "react";
 import {
@@ -327,6 +329,9 @@ export function Setup({
 }) {
   const [step, next] = useState(0),
     [profile, set] = useState<Profile>({ ...examples, ...start.profile });
+  const auto = profile.targetMode === "auto";
+  const invalid =
+    step === 2 && auto && !calculatePlan({ ...start, profile }, iso()).plan;
   const field = (k: Key, type = "number") => (
     <label key={k}>
       {labels[k]}
@@ -355,6 +360,7 @@ export function Setup({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (invalid) return;
             if (step < 2) next(step + 1);
             else
               save({
@@ -422,15 +428,23 @@ export function Setup({
           )}
           {step === 2 && (
             <>
-              <p>Angka awal hanya contoh. Sesuaikan dengan target pribadimu.</p>
+              <PlanEditor data={start} value={profile} change={set} />
+              {!auto && (
+                <p>
+                  Angka awal hanya contoh. Sesuaikan dengan target pribadimu.
+                </p>
+              )}
               <div className="fields">
-                {(["kcal", "p", "c", "f", "water"] as Key[]).map((k) =>
-                  field(k),
-                )}
+                {(
+                  (auto ? ["water"] : ["kcal", "p", "c", "f", "water"]) as Key[]
+                ).map((k) => field(k))}
               </div>
             </>
           )}
-          <button className="primary" disabled={!step && !profile.objective}>
+          <button
+            className="primary"
+            disabled={invalid || (!step && !profile.objective)}
+          >
             {step === 2 ? "Buka jurnal" : "Lanjut"} <ArrowRight size={18} />
           </button>
           {!!step && (

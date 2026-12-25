@@ -6,6 +6,7 @@ import {
   MoveRight,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { dailyPlan } from "./plan";
 import { Diary, Weight } from "./data";
 import { fmt, n, ratio } from "./metrics";
 import { daysBetween, kilos, weightOutlook } from "./weight";
@@ -240,7 +241,8 @@ export function WeightCard({
         <small>Berdasarkan tren dari {count} hasil timbang.</small>
       ) : (
         <small>
-          {!kg || !(Number(data.profile.tdee) > 0)
+          {!kg ||
+          !(dailyPlan(data, date)?.tdee || Number(data.profile.tdee) > 0)
             ? "Lengkapi berat dan TDEE di Profil → Data pribadi untuk estimasi otomatis."
             : "Catat makan di minimal dua kategori dalam sehari. Estimasi diperbarui keesokan harinya."}
         </small>

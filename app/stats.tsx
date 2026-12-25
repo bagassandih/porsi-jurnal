@@ -19,6 +19,7 @@ import {
   colors,
   level,
   budget,
+  targets,
   sum,
   keys,
   names,
@@ -154,7 +155,7 @@ export function Stats({
                 </b>
               </div>
               <div className="between">
-                <small>Perubahan berat</small>
+                <small>Perubahan hasil timbang</small>
                 <b>
                   {week.weightChangeKg == null
                     ? "Perlu 2 catatan"
@@ -166,7 +167,7 @@ export function Stats({
               <p>
                 {week.days < 7
                   ? "Catat hari yang terlewat agar rata-rata lebih mewakili minggu ini."
-                  : week.avgProtein! < (Number(p.p) || 100)
+                  : week.avgProtein! < targets(data, date).p
                     ? "Cek porsi dan sumber protein di menu yang sering kamu catat."
                     : "Catatan makan lengkap selama 7 hari. Bandingkan pola ini dengan pekan lalu."}
               </p>
