@@ -40,6 +40,18 @@ type Completion =
 
 // Retain only a timestamp on a warm instance, never a request, key or reply.
 let retryAfter = 0;
+// Only log fixed categories. Provider messages can contain journal data or keys.
+function fallbackReason(status: number, message: unknown) {
+  const detail = typeof message === "string" ? message : "";
+  if (status === 404 && /privacy|data policy|data collection/i.test(detail))
+    return "privacy";
+  if (status === 429 && /upstream|temporarily rate.limited/i.test(detail))
+    return "upstream-limit";
+  if (status === 429 && /daily|per.day|day limit/i.test(detail))
+    return "daily-limit";
+  return Number.isInteger(status) && status <= 599 ? status : "provider-error";
+}
+
 function cooldown(res: Response, status: number) {
   const value = res.headers.get("Retry-After");
   const wait = value
@@ -81,6 +93,8 @@ export async function complete(
     const router = provider.name === openRouter.name;
     const canSwitch = router && list.length > 1;
     if (signal.aborted || budget.aborted) return { status: 504 };
+    const timeout = AbortSignal.timeout(canSwitch ? 15000 : 45000);
+    let received = false;
     try {
       const res = await fetch(provider.url, {
         method: "POST",
@@ -101,12 +115,9 @@ export async function complete(
             : {}),
           messages,
         }),
-        signal: AbortSignal.any([
-          signal,
-          budget,
-          AbortSignal.timeout(canSwitch ? 15000 : 45000),
-        ]),
+        signal: AbortSignal.any([signal, budget, timeout]),
       });
+      received = true;
       // OpenRouter can include an error in a successful HTTP envelope.
       const body = await res.json().catch(() => null);
       const choice = body?.choices?.[0];
@@ -127,6 +138,10 @@ export async function complete(
           canSwitch &&
           ([402, 404, 408, 429].includes(status) || status >= 500)
         ) {
+          console.warn(
+            "OpenRouter fallback",
+            fallbackReason(status, error?.message),
+          );
           cooldown(res, status);
           continue;
         }
@@ -142,6 +157,10 @@ export async function complete(
     } catch {
       if (signal.aborted || budget.aborted) return { status: 504 };
       if (!canSwitch) return { status: 502 };
+      console.warn(
+        "OpenRouter fallback",
+        timeout.aborted ? "timeout" : received ? "invalid-response" : "network",
+      );
     }
   }
   return { status: 503 };

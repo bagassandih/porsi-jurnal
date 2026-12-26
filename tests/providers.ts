@@ -159,6 +159,33 @@ test("Switches once on credit exhaustion, throttling, model unavailable, network
     assert.equal(calls[1].body.response_format, undefined);
   }
 });
+test("Fallback diagnostics omit request data and upstream error text", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  let status = 404;
+  let message = "No endpoints matching your data policy. Private details";
+  setup(t, (url) =>
+    url === nim
+      ? ok()
+      : Response.json(
+          { error: { message } },
+          { status, headers: { "Retry-After": "0" } },
+        ),
+  );
+  await request({ image: jpeg });
+  status = 429;
+  message = "Temporarily rate-limited upstream: private details";
+  await request();
+  message = "Daily limit: private details";
+  await request();
+  assert.deepEqual(
+    warn.mock.calls.map((c) => c.arguments),
+    [
+      ["OpenRouter fallback", "privacy"],
+      ["OpenRouter fallback", "upstream-limit"],
+      ["OpenRouter fallback", "daily-limit"],
+    ],
+  );
+});
 test("No retries for invalid requests, rejected content, unknown meals or cancelled requests", async (t) => {
   let reply: () => Response;
   const calls = setup(t, () => reply());
