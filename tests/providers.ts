@@ -68,7 +68,7 @@ test("OpenRouter is first for JPEG, text, Coach and daily analysis, with no sess
   }
   assert.equal(calls[0].body.messages[1].content[1].image_url.url, jpeg);
   result = { advice: "Siap", workouts: [{ activity: "Lari", minutes: 15 }] };
-  const coach = await request({ text: "lari", task: "coach" });
+  const coach = await request({ text: "Catat lari 15 menit", task: "coach" });
   assert.equal((await coach.json()).workouts[0].minutes, 15);
   assert.deepEqual(
     await (await request({ text: "{}", task: "Analisis hari ini" })).json(),
@@ -85,6 +85,91 @@ test("OpenRouter is first for JPEG, text, Coach and daily analysis, with no sess
       /owner-session|router-test|nim-test|demo@example/,
     );
   }
+});
+test("Coach chat strips suggestions even when a model repeats earlier drafts", async (t) => {
+  const workout = { activity: "Lari", minutes: 15 };
+  const advice = "Kamu bisa mencoba nasi dan telur.";
+  const model = { foods: [food], workouts: [workout], advice };
+  const calls = setup(t, () => ok(model));
+  const context = {
+    history: [{ question: "Catat lari", answer: "Draf sudah siap" }],
+    draft: { foods: [food], workouts: [workout] },
+  };
+  for (const message of [
+    "Beri ide makan berikutnya",
+    "Analisis hari ini",
+    "Evaluasi 7 hari terakhir",
+    "Berapa kalori nasi 100 gram?",
+    "Gue tadi makan nasi dan lari 15 menit",
+    "Buat menu buat besok",
+    "Jangan catat dulu",
+    "Kalau gue catat ini, apa efeknya?",
+    "Catat ini perlu gak?",
+    "Koreksi kalau gue salah",
+    "Tolong jelasin draf tadi",
+    "Catat nasi, eh batal",
+    "Catatan gue lengkap belum?",
+    "Catat",
+  ]) {
+    const res = await request({
+      task: "coach",
+      text: JSON.stringify({ ...context, message }),
+    });
+    assert.equal(res.status, 200, message);
+    assert.deepEqual(
+      await res.json(),
+      { foods: [], workouts: [], advice },
+      message,
+    );
+    assert.doesNotMatch(
+      calls.at(-1).body.messages[0].content,
+      /"foods"|"workouts"/,
+    );
+  }
+  for (const message of [
+    "Catat nasi dan lari 15 menit",
+    "Coach, tolong catetin nasi",
+    "Bikin draf nasi",
+    "Masukin ke jurnal nasi",
+    "Koreksi larinya jadi 15 menit",
+    "Ubah draf nasi jadi 100 gram",
+  ]) {
+    const res = await request({
+      task: "coach",
+      text: JSON.stringify({ ...context, message }),
+    });
+    const result = await res.json();
+    assert.equal(result.workouts.length, 1, message);
+    assert.equal(result.foods.length, 1, message);
+  }
+  const noDraft = await request({
+    task: "coach",
+    text: JSON.stringify({ message: "Koreksi lari jadi 15 menit" }),
+  });
+  assert.deepEqual(await noDraft.json(), { foods: [], workouts: [], advice });
+});
+test("Coach never converts a standalone estimate into a draft on fallback", async (t) => {
+  let reply: unknown = food;
+  setup(t, (url) =>
+    url === router
+      ? new Response("", { status: 429, headers: { "Retry-After": "0" } })
+      : ok(reply),
+  );
+  const payload = {
+    task: "coach",
+    text: JSON.stringify({ message: "Estimasi nasi putih" }),
+  };
+  const noAdvice = await request(payload);
+  assert.equal(noAdvice.status, 422);
+  assert.deepEqual(Object.keys(await noAdvice.json()), ["error"]);
+  reply = { ...food, advice: "Sekitar 130 kkal." };
+  const res = await request(payload);
+  assert.equal(aiSource(res), "NVIDIA NIM · cadangan");
+  assert.deepEqual(await res.json(), {
+    foods: [],
+    workouts: [],
+    advice: "Sekitar 130 kkal.",
+  });
 });
 test("OpenRouter alone works and owner verification still gates all requests", async (t) => {
   const calls = setup(t, () => ok(), false);

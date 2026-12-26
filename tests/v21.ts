@@ -234,10 +234,10 @@ test("Coach only returns sanitized fields. Food scanner cannot submit exercise",
       { activity: "Lari", minutes: 0 },
     ],
   };
-  assert.deepEqual(cleanReply(reply, true), {
+  assert.deepEqual(cleanReply(reply, "draft"), {
     advice: "Tinjau",
     foods: [{ name: "Nasi", kcal: 130, p: 2, c: 28, f: 0 }],
     workouts: [{ activity: "Jalan", minutes: 50, intensity: 1 }],
   });
-  assert.deepEqual(cleanReply(reply, false).workouts, []);
+  assert.deepEqual(cleanReply(reply, "items").workouts, []);
 });

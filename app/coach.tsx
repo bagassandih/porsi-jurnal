@@ -1,4 +1,5 @@
 import { aiSource } from "./ai-source";
+import { wantsDraft } from "./coach-intent";
 import { Progress, Dots } from "./progress";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -238,6 +239,15 @@ export function Coach({
           "Jawaban Coach tidak lengkap. Draf tetap ada. Coba kirim ulang.",
         );
       }
+      const applyDraft =
+        wantsDraft(question, count > 0) &&
+        (r.foods.length || r.workouts.length);
+      if (!applyDraft && !r.advice?.trim()) {
+        if (!message) type(question);
+        return warn(
+          "Coach belum memberikan jawaban teks. Coba perjelas pertanyaannya.",
+        );
+      }
       append([
         ...chat,
         {
@@ -247,7 +257,7 @@ export function Coach({
         },
       ]);
       type("");
-      if (r.foods.length || r.workouts.length) {
+      if (applyDraft) {
         set({
           foods: r.foods.map((f: Food) => ({
             ...f,
@@ -309,8 +319,9 @@ export function Coach({
             <div className="welcomeCoach">
               <h2>Mau bahas apa?</h2>
               <p>
-                Tanya soal jurnalmu atau ceritakan makanan dan olahraga dalam
-                satu pesan.
+                Tanya soal jurnal atau minta ide menu kapan saja. Untuk membuat
+                draf, awali pesan dengan “Catat”, misalnya “Catat lari 30
+                menit”.
               </p>
               <div className="suggestions">
                 {[
@@ -403,7 +414,8 @@ export function Coach({
               <h3 className="sectiontitle">Draf · {count} entri</h3>
               <p>
                 Belum tersimpan. Periksa bahan, alergi, porsi dan estimasi.
-                Koreksi lewat chat akan memperbarui draf ini.
+                Untuk mengubahnya lewat chat, tulis “Koreksi” di awal pesan.
+                Pertanyaan biasa tidak mengubah draf.
               </p>
               <fieldset disabled={busy || saving}>
                 <FoodDrafts
@@ -462,6 +474,13 @@ export function Coach({
           }}
         >
           {error && <p role="alert">{error}</p>}
+          {!busy && wantsDraft(message, count > 0) && (
+            <div className="draftHint" role="status">
+              <NotebookPen size={15} aria-hidden="true" />
+              {count ? "Perbarui draf" : "Buat draf"} · Simpan setelah
+              konfirmasi
+            </div>
+          )}
 
           <div className="line">
             <textarea
@@ -485,8 +504,8 @@ export function Coach({
                 busy
                   ? "Menunggu jawaban Coach…"
                   : count
-                    ? "Koreksi, misalnya nasinya 150 g"
-                    : "Tanya atau catat nasi, telur dan lari 30 menit…"
+                    ? "Tanya atau tulis “Koreksi nasi jadi 150 g”"
+                    : "Tanya Coach atau tulis “Catat nasi 150 g”"
               }
               value={busy ? "" : message}
               onChange={(e) => type(e.target.value)}

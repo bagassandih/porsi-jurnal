@@ -1947,6 +1947,15 @@ fieldset {
   margin: 0;
   z-index: 2;
 }
+.composer .draftHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
 .composer .line {
   background: var(--bg);
   border-radius: 19px;
