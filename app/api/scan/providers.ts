@@ -1,0 +1,148 @@
+const openRouter = {
+  name: "OpenRouter",
+  url: "https://openrouter.ai/api/v1/chat/completions",
+  model: "google/gemma-4-26b-a4b-it:free",
+} as const;
+const nim = {
+  name: "NVIDIA NIM",
+  url: "https://integrate.api.nvidia.com/v1/chat/completions",
+  model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+} as const;
+
+export function providers() {
+  const primary = process.env.OPENROUTER_API_KEY?.trim();
+  const backup = process.env.NVIDIA_API_KEY?.trim();
+  return [
+    ...(primary
+      ? [
+          {
+            ...openRouter,
+            key: primary,
+            model: process.env.OPENROUTER_MODEL?.trim() || openRouter.model,
+          },
+        ]
+      : []),
+    ...(backup
+      ? [
+          {
+            ...nim,
+            key: backup,
+            model: process.env.NVIDIA_MODEL?.trim() || nim.model,
+          },
+        ]
+      : []),
+  ];
+}
+
+type Input = { prompt: string; text: string; image?: string; multi: boolean };
+type Completion =
+  { parsed: Record<string, unknown>; provider: string } | { status: number };
+
+// Retain only a timestamp on a warm instance, never a request, key or reply.
+let retryAfter = 0;
+function cooldown(res: Response, status: number) {
+  const value = res.headers.get("Retry-After");
+  const wait = value
+    ? /^\d+$/.test(value)
+      ? +value * 1000
+      : Date.parse(value) - Date.now()
+    : NaN;
+  const delay = Number.isFinite(wait)
+    ? wait
+    : status === 402
+      ? 60000
+      : status === 429
+        ? 15000
+        : 0;
+  if (delay > 0) retryAfter = Date.now() + Math.min(delay, 300000);
+}
+
+export async function complete(
+  { prompt, text, image, multi }: Input,
+  signal: AbortSignal,
+): Promise<Completion> {
+  const list = providers();
+  if (list.length > 1 && Date.now() < retryAfter) list.shift();
+  const messages = [
+    { role: "system", content: prompt },
+    {
+      role: "user",
+      content: image
+        ? [
+            { type: "text", text: "Estimate this meal." },
+            { type: "image_url", image_url: { url: image } },
+          ]
+        : text,
+    },
+  ];
+  // Keep the entire chain below the client's 55s timeout, including body reads.
+  const budget = AbortSignal.timeout(47000);
+  for (const provider of list) {
+    const router = provider.name === openRouter.name;
+    const canSwitch = router && list.length > 1;
+    if (signal.aborted || budget.aborted) return { status: 504 };
+    try {
+      const res = await fetch(provider.url, {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          Authorization: "Bearer " + provider.key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          max_tokens: multi ? 3500 : 2048,
+          temperature: 0.1,
+          ...(router
+            ? {
+                response_format: { type: "json_object" },
+                reasoning: { enabled: false },
+              }
+            : {}),
+          messages,
+        }),
+        signal: AbortSignal.any([
+          signal,
+          budget,
+          AbortSignal.timeout(canSwitch ? 15000 : 45000),
+        ]),
+      });
+      // OpenRouter can include an error in a successful HTTP envelope.
+      const body = await res.json().catch(() => null);
+      const choice = body?.choices?.[0];
+      if (
+        choice?.finish_reason === "content_filter" ||
+        choice?.message?.refusal ||
+        body?.error?.metadata?.reasons
+      )
+        return { status: 403 };
+      const error = body?.error || choice?.error;
+      const status = !res.ok
+        ? res.status
+        : error
+          ? Number(error.code) || 502
+          : 0;
+      if (status) {
+        if (
+          canSwitch &&
+          ([402, 404, 408, 429].includes(status) || status >= 500)
+        ) {
+          cooldown(res, status);
+          continue;
+        }
+        return { status };
+      }
+      const raw = choice?.message?.content;
+      if (typeof raw !== "string") throw new Error("Empty response");
+      const content = raw.replace(/<think>[\s\S]*?<\/think>/g, "");
+      const parsed = JSON.parse(
+        content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1),
+      );
+      return { parsed, provider: provider.name };
+    } catch {
+      if (signal.aborted || budget.aborted) return { status: 504 };
+      if (!canSwitch) return { status: 502 };
+    }
+  }
+  return { status: 503 };
+}

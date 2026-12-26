@@ -1,3 +1,4 @@
+import { aiSource } from "./ai-source";
 import { Progress, Dots } from "./progress";
 import { FoodDrafts, compact } from "./coach";
 import { NutrientFields, scaleNutrients } from "./nutrients";
@@ -73,6 +74,7 @@ export function Editor({
   const [r, set] = useState(seed),
     [base, scale] = useState(seed),
     [msg, say] = useState(""),
+    [source, setSource] = useState(""),
     [code, barcode] = useState(""),
     [busy, wait] = useState(false);
   function fill(row: Food) {
@@ -127,6 +129,7 @@ export function Editor({
   const [description, describe] = useState("");
   async function estimate(payload: { image: string } | { text: string }) {
     wait(true);
+    setSource("");
     say(
       "image" in payload
         ? "Menganalisis foto makanan"
@@ -152,6 +155,7 @@ export function Editor({
         if (photo) switchText(true);
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
+      setSource(aiSource(res));
       mark(true);
       correct("");
       if (result.foods?.length > 1) {
@@ -271,8 +275,8 @@ export function Editor({
         />
       </label>
       <small>
-        Koreksi dan draf porsi dikirim ke NVIDIA. Terapkan atau kosongkan
-        koreksi sebelum menyimpan.
+        Koreksi dan draf porsi bisa dikirim ke OpenRouter atau NVIDIA NIM.
+        Terapkan atau kosongkan koreksi sebelum menyimpan.
       </small>
       <button
         type="button"
@@ -316,6 +320,7 @@ export function Editor({
           <FoodDrafts foods={batch} change={split} />
           {revise}
         </fieldset>
+        {!busy && source && <small>Estimasi dari {source}</small>}
         {!busy && msg && <p role="status">{msg}</p>}
         <button className="primary" disabled={busy || !!correction.trim()}>
           Simpan {batch.length} item · {n(sum(batch, "kcal") || 0)} kkal
@@ -360,7 +365,7 @@ export function Editor({
         {(photo || text) && (!ai || !signedIn) && (
           <p>
             {!ai
-              ? "AI belum aktif. Pemilik perlu memasang API key NVIDIA."
+              ? "AI belum aktif. Pemilik perlu memasang kunci API di server."
               : "Masuk lewat Profil dengan akun pemilik untuk menggunakan AI."}{" "}
             Input manual tetap tersedia.
           </p>
@@ -387,8 +392,8 @@ export function Editor({
               />
             </label>
             <p>
-              Hanya deskripsi ini yang dikirim ke NVIDIA. Hasilnya bisa kamu
-              edit.
+              Deskripsi bisa dikirim ke OpenRouter atau NVIDIA NIM. Hasilnya
+              bisa kamu edit.
             </p>
             <button
               className="primary"
@@ -406,7 +411,7 @@ export function Editor({
           <>
             <p>
               {photo
-                ? "Foto dikirim ke NVIDIA untuk estimasi nutrisi."
+                ? "Foto bisa dikirim ke OpenRouter atau NVIDIA NIM untuk estimasi nutrisi."
                 : mode === "Label"
                   ? "Foto label diproses di browser. Model pembaca diunduh saat pertama dipakai."
                   : "Foto kode batang atau ketik nomornya untuk mencari di Open Food Facts."}
@@ -442,6 +447,7 @@ export function Editor({
           </>
         )}
         {revise}
+        {!busy && source && <small>Estimasi dari {source}</small>}
         {!busy && msg && <p role="status">{msg}</p>}
         {photo && thumb.current && (
           <img

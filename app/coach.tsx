@@ -1,3 +1,4 @@
+import { aiSource } from "./ai-source";
 import { Progress, Dots } from "./progress";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,7 +25,7 @@ import {
 } from "./activity";
 import { NutrientFields, scaleNutrients } from "./nutrients";
 type Draft = { foods: Food[]; workouts: Workout[] };
-type Chat = { question: string; answer: string };
+type Chat = { question: string; answer: string; source: string };
 export function compact(foods: Food[]) {
   return foods.map(({ name, grams, kcal, p, c, f, meal, time }) => ({
     name,
@@ -226,7 +227,11 @@ export function Coach({
       }
       append([
         ...chat,
-        { question, answer: r.advice || "Periksa draf di bawah." },
+        {
+          question,
+          answer: r.advice || "Periksa draf di bawah.",
+          source: aiSource(res),
+        },
       ]);
       type("");
       if (r.foods.length || r.workouts.length) {
@@ -333,6 +338,7 @@ export function Coach({
               <div className="reply">
                 <Sparkles size={17} /> {c.answer}
               </div>
+              {c.source && <small>{c.source}</small>}
             </div>
           ))}
           {busy && (
@@ -477,7 +483,8 @@ export function Coach({
           </div>
           <small>
             Pesan, draf, konteks chat, total harian, target, preferensi dan
-            alergi dikirim ke NVIDIA saat kamu bertanya.
+            alergi dapat dikirim ke OpenRouter dan penyedia modelnya atau NVIDIA
+            NIM saat kamu bertanya.
           </small>
         </form>
       </section>

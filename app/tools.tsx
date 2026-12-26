@@ -1,3 +1,4 @@
+import { aiSource } from "./ai-source";
 import { weightOutlook, kilos } from "./weight";
 import { Progress } from "./progress";
 import { NutrientSummary } from "./nutrients";
@@ -248,6 +249,7 @@ export function Analysis({
     goals = targets(data, date),
     context = daily(data, date);
   const [reply, answer] = useState(""),
+    [source, setSource] = useState(""),
     [taskInFlight, wait] = useState("");
   const busy = !!taskInFlight;
   const result = useRef<HTMLDivElement>(null);
@@ -267,6 +269,7 @@ export function Analysis({
     .slice(0, 4);
   async function ask(task: string) {
     wait(task);
+    setSource("");
     answer("");
     try {
       const res = await fetch("/api/scan", {
@@ -284,6 +287,7 @@ export function Analysis({
         }),
       });
       const body = await res.json();
+      setSource(aiSource(res));
       answer(body.error || body.advice || "Coba lagi nanti.");
     } catch {
       answer("Tidak bisa terhubung. Coba lagi nanti.");
@@ -335,8 +339,8 @@ export function Analysis({
           </h3>
           <p>
             Saat dipilih, total harian termasuk aktivitas dan hidrasi, waktu,
-            target, preferensi makan dan alergi dikirim ke NVIDIA. Periksa bahan
-            sebelum mengikuti saran.
+            target, preferensi makan dan alergi bisa dikirim ke OpenRouter atau
+            NVIDIA NIM. Periksa bahan sebelum mengikuti saran.
           </p>
           <div className="chips">
             {[
@@ -364,6 +368,12 @@ export function Analysis({
             ) : (
               <p className="reply" role="status">
                 {reply}
+                {source && (
+                  <>
+                    <br />
+                    <small>{source}</small>
+                  </>
+                )}
               </p>
             )}
           </div>

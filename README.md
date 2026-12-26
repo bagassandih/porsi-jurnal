@@ -61,8 +61,17 @@ Perkiraan 7 hari ke depan mengasumsikan rata-rata asupan dari hari yang memenuhi
 - Label gizi memakai Tesseract.js di perangkat dengan bahasa Indonesia dan Inggris. Periksa takaran saji dan nilai kosong. Aset dan lisensi ada di public/ocr.
 - Barcode dicari di Open Food Facts. Periksa satuan dasar per 100 gram atau 100 ml.
 - Dikte memakai layanan suara browser bila tersedia. Pengguna bisa memeriksa transkrip sebelum mengirim.
-- Foto makanan, deskripsi dan ringkasan personal memakai NVIDIA NIM untuk pemilik dengan email terverifikasi sesuai SCAN_EMAIL. Simpan NVIDIA_API_KEY di lingkungan server. NVIDIA_MODEL opsional. Analisis harian mengirim jumlah makro, energi, target dan preferensi ke NVIDIA hanya setelah diminta. Jangan isi kredensial dalam chat atau file publik.
+- Foto, deskripsi, koreksi, analisis, dan AI Coach memakai satu rute server. Hanya pemilik dengan email terverifikasi yang cocok dengan `SCAN_EMAIL` dapat memakainya. Hasil menampilkan penyedia yang menjawab.
 - Impor JSON PlateLens memakai dateISO, totalCalories dan makro akhir. Profil, target, bahan jika ada, hidrasi dan aktivitas dipetakan tanpa menggandakan porsi. Foto sumber, pesan pribadi, informasi pembayaran dan akun tidak disalin. Periksa pratinjau sebelum impor.
+
+### OpenRouter dan NVIDIA NIM
+
+Simpan `SCAN_EMAIL` dan kunci API sebagai variabel server di lingkungan yang sesuai. Di Vercel, pilih **Settings → Environment Variables → Production**. Simpan kunci sebagai **Sensitive**, lalu buat deployment baru. Jangan gunakan awalan `NEXT_PUBLIC_` untuk kunci atau email pemilik.
+
+- `OPENROUTER_API_KEY` mengaktifkan OpenRouter sebagai pilihan pertama. Model awal [Gemma 4 26B A4B versi gratis](https://openrouter.ai/google/gemma-4-26b-a4b-it:free) menerima teks dan foto. Untuk menggantinya, atur `OPENROUTER_MODEL` ke model yang menerima kedua jenis masukan dan mendukung JSON. Model lain bisa dikenai biaya.
+- `NVIDIA_API_KEY` mengaktifkan NVIDIA NIM sebagai cadangan. Jika hanya kunci ini yang terpasang, Porsi langsung memakai NVIDIA. Model dapat diganti lewat `NVIDIA_MODEL`.
+- Saat kedua kunci tersedia, Porsi memberi OpenRouter waktu 15 detik. Jika kredit habis, kena batas permintaan, model tidak tersedia, koneksi gagal, atau balasan tidak bisa dibaca, Porsi mencoba NVIDIA satu kali. Batas waktu gabungan untuk kedua panggilan adalah 47 detik. Setelah kendala kuota, proses server yang sama dapat memakai NVIDIA sementara sebelum mencoba OpenRouter lagi. Penolakan akses atau moderasi tidak diteruskan.
+- Masukan yang sama bisa terkirim ke kedua layanan saat terjadi peralihan. Tinjau [pengaturan privasi OpenRouter](https://openrouter.ai/settings/privacy) dan kebijakan penyedia model sebelum menggunakan jurnal pribadi. Untuk memeriksa konfigurasi, `GET /api/scan` menampilkan penyedia utama tanpa menguji kunci. Setelah masuk, coba deskripsi makanan dan periksa label di hasilnya.
 
 ## Pengembangan
 
@@ -77,7 +86,7 @@ npm test
 npm run dev
 ```
 
-Buka [localhost](http://localhost:3000/). Untuk produksi, siapkan variabel yang sama di Vercel sebelum menjalankan `npm run build`. Fitur AI bersifat opsional dan terbatas pada akun terverifikasi sesuai `SCAN_EMAIL`. Simpan kunci NVIDIA di sisi server. Hindari memasukkan file ekspor pribadi ke Git.
+Buka [localhost](http://localhost:3000/). Untuk produksi, siapkan variabel yang sama di Vercel sebelum menjalankan `npm run build`. Fitur AI bersifat opsional dan terbatas pada akun terverifikasi sesuai `SCAN_EMAIL`. Simpan semua kunci AI di sisi server. Hindari memasukkan file ekspor pribadi ke Git.
 
 ## Deployment
 
@@ -89,4 +98,4 @@ Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka d
 
 Kalori aktif menggunakan perkiraan (MET − 1) × berat dalam kg × durasi dalam jam dengan intensitas perwakilan dari [Compendium of Physical Activities](https://pacompendium.com/). Berat diambil dari timbangan terakhir sampai tanggal itu, lalu dari profil jika tidak ada. Untuk langkah, perkiraan awal panjang langkah sebesar 41,4% tinggi bisa diubah. Durasi diperkirakan dari jarak dan tempo jalan. Angka ini perkiraan dan bisa berbeda dari hasil alat.
 
-Buka **Coach** di tengah navigasi utama. Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis NVIDIA memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Draf perlu dikonfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.
+Buka **Coach** di tengah navigasi utama. Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis AI memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Draf perlu dikonfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.

@@ -12,6 +12,7 @@ const post = (input: unknown, token = "demo") =>
     }),
   );
 test("AI disabled without key, verified owner required, validate request and response", async (t) => {
+  delete process.env.OPENROUTER_API_KEY;
   delete process.env.NVIDIA_API_KEY;
   assert.equal((await GET().json()).enabled, false);
   assert.equal((await post({ text: "Nasi" })).status, 503);
