@@ -231,9 +231,91 @@ test("A stalled primary times out within the combined budget before NIM runs", a
     });
   });
   const result = await request({ task: "coach", text: "Jurnal" });
-  assert.deepEqual(durations, [47000, 15000, 45000]);
+  assert.deepEqual(durations, [47000, 15000, 15000]);
   assert.equal(aiSource(result), "NVIDIA NIM · cadangan");
   assert.equal((await result.json()).advice, "Siap");
+});
+test("Coach switches from a throttled router to Lightning, then Super VL if needed", async (t) => {
+  const calls = setup(t, (url) =>
+    url === router
+      ? new Response("", { status: 429, headers: { "Retry-After": "0" } })
+      : calls.length === 2
+        ? new Response("", { status: 503 })
+        : ok({ advice: "Siap" }),
+  );
+  const response = await request({ task: "coach", text: "Analisis hari ini" });
+  assert.equal(aiSource(response), "NVIDIA NIM · cadangan");
+  assert.deepEqual(await response.json(), {
+    advice: "Siap",
+    foods: [],
+    workouts: [],
+  });
+  assert.deepEqual(
+    calls.map((c) => c.body.model),
+    [
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    ],
+  );
+  assert.equal(calls[0].body.chat_template_kwargs, undefined);
+  for (const c of calls.slice(1))
+    assert.equal(c.body.chat_template_kwargs.enable_thinking, false);
+});
+test("Only Super VL handles photos on NIM and an explicit override is respected", async (t) => {
+  const calls = setup(t, () => ok());
+  delete process.env.OPENROUTER_API_KEY;
+  await request({ image: jpeg });
+  assert.equal(calls[0].body.model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
+  process.env.NVIDIA_MODEL = "custom/nim";
+  await request();
+  assert.equal(calls[1].body.model, "custom/nim");
+  assert.equal(calls[1].body.chat_template_kwargs, undefined);
+});
+test("A slow NIM can recover on Super VL and a final timeout is reported as 504", async (t) => {
+  setup(t, () => ok());
+  delete process.env.OPENROUTER_API_KEY;
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  t.mock.method(AbortSignal, "timeout", (ms: number) =>
+    timeout(ms === 47000 ? 500 : 5),
+  );
+  let slow = false;
+  const fetchMock = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, init: RequestInit) => {
+      if (!slow && JSON.parse(String(init.body)).model.includes("super-vl"))
+        return ok({ advice: "Siap" });
+      return new Promise<Response>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error("Missing abort")), 300);
+        init.signal.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            reject(init.signal.reason);
+          },
+          { once: true },
+        );
+      });
+    },
+  );
+  const input = { task: "coach", text: "Catat nasi" };
+  assert.equal((await request(input)).status, 200);
+  slow = true;
+  const response = await request(input);
+  assert.equal(response.status, 504);
+  assert.match((await response.json()).error, /Coach terlalu lama/);
+  assert.equal(fetchMock.mock.callCount(), 4);
+});
+test("NIM does not retry quota, moderation or authentication errors on a second model", async (t) => {
+  let status = 429;
+  const calls = setup(t, () => new Response("", { status }));
+  delete process.env.OPENROUTER_API_KEY;
+  for (status of [429, 402, 401, 403, 400]) {
+    calls.length = 0;
+    assert.equal((await request()).ok, false);
+    assert.equal(calls.length, 1);
+  }
 });
 test("Honors Retry-After, recovers primary and never loops if both fail", async (t) => {
   let now = 1000000000;

@@ -8,6 +8,7 @@ const nim = {
   url: "https://integrate.api.nvidia.com/v1/chat/completions",
   model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
 } as const;
+const lightning = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 export function providers() {
   const primary = process.env.OPENROUTER_API_KEY?.trim();
@@ -75,6 +76,11 @@ export async function complete(
 ): Promise<Completion> {
   const list = providers();
   if (list.length > 1 && Date.now() < retryAfter) list.shift();
+  // Try the text model before Super VL. Never send it a photo or override
+  // a deployment's explicit choice of NVIDIA model.
+  const backup = list.at(-1);
+  if (!image && backup?.name === nim.name && !process.env.NVIDIA_MODEL?.trim())
+    list.splice(list.length - 1, 0, { ...backup, model: lightning });
   const messages = [
     { role: "system", content: prompt },
     {
@@ -89,9 +95,9 @@ export async function complete(
   ];
   // Keep the entire chain below the client's 55s timeout, including body reads.
   const budget = AbortSignal.timeout(47000);
-  for (const provider of list) {
+  for (const [index, provider] of list.entries()) {
     const router = provider.name === openRouter.name;
-    const canSwitch = router && list.length > 1;
+    const canSwitch = index + 1 < list.length;
     if (signal.aborted || budget.aborted) return { status: 504 };
     const timeout = AbortSignal.timeout(canSwitch ? 15000 : 45000);
     let received = false;
@@ -112,7 +118,9 @@ export async function complete(
                 response_format: { type: "json_object" },
                 reasoning: { enabled: false },
               }
-            : {}),
+            : provider.model === nim.model || provider.model === lightning
+              ? { chat_template_kwargs: { enable_thinking: false } }
+              : {}),
           messages,
         }),
         signal: AbortSignal.any([signal, budget, timeout]),
@@ -136,13 +144,16 @@ export async function complete(
       if (status) {
         if (
           canSwitch &&
-          ([402, 404, 408, 429].includes(status) || status >= 500)
+          (status === 404 ||
+            status === 408 ||
+            status >= 500 ||
+            (router && (status === 402 || status === 429)))
         ) {
           console.warn(
-            "OpenRouter fallback",
+            router ? "OpenRouter fallback" : "NIM Lightning fallback",
             fallbackReason(status, error?.message),
           );
-          cooldown(res, status);
+          if (router) cooldown(res, status);
           continue;
         }
         return { status };
@@ -153,14 +164,21 @@ export async function complete(
       const parsed = JSON.parse(
         content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1),
       );
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+        throw new Error("Invalid response");
       return { parsed, provider: provider.name };
     } catch {
-      if (signal.aborted || budget.aborted) return { status: 504 };
-      if (!canSwitch) return { status: 502 };
+      if (signal.aborted) return { status: 504 };
+      const timedOut = timeout.aborted || budget.aborted;
       console.warn(
-        "OpenRouter fallback",
-        timeout.aborted ? "timeout" : received ? "invalid-response" : "network",
+        router
+          ? "OpenRouter request failed"
+          : provider.model === lightning
+            ? "NIM Lightning request failed"
+            : "NIM request failed",
+        timedOut ? "timeout" : received ? "invalid-response" : "network",
       );
+      if (budget.aborted || !canSwitch) return { status: timedOut ? 504 : 502 };
     }
   }
   return { status: 503 };

@@ -170,12 +170,14 @@ export function Coach({
   const { foods, workouts } = draft,
     count = foods.length + workouts.length;
   const last = useRef<HTMLDivElement>(null),
+    sending = useRef(false),
     input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (busy || chat.length) last.current?.scrollIntoView({ block: "nearest" });
   }, [chat, busy]);
   async function ask(question: string) {
-    if (busy || saving || !question.trim()) return;
+    if (sending.current || busy || saving || !question.trim()) return;
+    sending.current = true;
     wait(question);
     warn("");
     try {
@@ -220,10 +222,21 @@ export function Coach({
         },
         body: JSON.stringify({ task: "coach", text }),
       });
-      const r = await res.json();
+      const r = await res.json().catch(() => null);
       if (!res.ok) {
         if (!message) type(question);
-        return warn(r.error || "Coba lagi.");
+        return warn(
+          r?.error ||
+            (res.status === 504 || res.status === 502
+              ? "Jawaban Coach belum sampai. Draf tetap ada. Coba kirim ulang nanti."
+              : "Coach gagal memproses pesan. Coba lagi nanti."),
+        );
+      }
+      if (!Array.isArray(r?.foods) || !Array.isArray(r?.workouts)) {
+        if (!message) type(question);
+        return warn(
+          "Jawaban Coach tidak lengkap. Draf tetap ada. Coba kirim ulang.",
+        );
       }
       append([
         ...chat,
@@ -258,10 +271,15 @@ export function Coach({
           ),
         });
       }
-    } catch {
+    } catch (err) {
       if (!message) type(question);
-      warn("Coach belum bisa dihubungi. Draf tetap ada.");
+      warn(
+        err instanceof Error && err.name === "TimeoutError"
+          ? "Waktu tunggu Coach habis. Draf tetap ada. Coba kirim ulang nanti."
+          : "Koneksi ke Coach terputus. Draf tetap ada. Periksa koneksi lalu kirim ulang.",
+      );
     } finally {
+      sending.current = false;
       wait("");
     }
   }

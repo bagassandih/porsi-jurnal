@@ -85,7 +85,14 @@ export async function POST(req: Request) {
           "Masukan belum bisa diproses. Coba ubah deskripsi atau foto.",
           422,
         );
-      if (status === 503 || status === 504)
+      if (status === 504 || status === 408)
+        return problem(
+          coach
+            ? "Coach terlalu lama merespons. Pesan dan draf masih ada. Coba kirim lagi sebentar lagi."
+            : "AI terlalu lama merespons. Coba lagi nanti atau isi manual.",
+          504,
+        );
+      if (status === 503)
         return problem("Layanan AI belum tersedia. Coba lagi nanti.", status);
       return problem(
         "Analisis belum berhasil. Coba lagi atau isi manual.",
