@@ -35,6 +35,7 @@ import { Auth, Setup, Logo } from "./access";
 import { Coach } from "./coach";
 import { PlanEditor } from "./plan-editor";
 import { calculatePlan, dailyPlan } from "./plan";
+import { Glossary } from "./glossary";
 import { WeightCard } from "./weight-card";
 import { Ledger, Steps, Exercise } from "./activity";
 import { Editor } from "./food";
@@ -162,6 +163,11 @@ function Settings({
           <Cloud size={16} />
           {mail}
         </p>
+        <button className="detail" onClick={() => open("Glosarium")}>
+          <BookOpen />
+          Glosarium
+          <ChevronRight />
+        </button>
         <button className="detail" onClick={toggle}>
           {theme ? <Sun /> : <Moon />}Mode {theme ? "terang" : "gelap"}
           <ChevronRight />
@@ -232,6 +238,7 @@ export default function Home() {
     Lokal: "Jurnal di perangkat ini",
     Analisis: "Ringkasan harian",
     Status: "Status energi",
+    Glosarium: "Glosarium",
   };
   const open: Open = (mode, i, r) => {
     if (pending.current) return;
@@ -617,6 +624,7 @@ export default function Home() {
                   <WeightCard
                     date={date}
                     data={data}
+                    glossary={() => open("Glosarium")}
                     log={() => open("Berat")}
                   />
                 </div>
@@ -656,6 +664,7 @@ export default function Home() {
                   day(d);
                   move(1);
                 }}
+                glossary={() => open("Glosarium")}
                 coach={ai ? () => open("Coach") : undefined}
                 log={() => open("Berat")}
               />
@@ -763,6 +772,7 @@ export default function Home() {
             />
           )}
           <fieldset key={modal} disabled={busy} aria-busy={busy}>
+            {modal === "Glosarium" && <Glossary />}
             {modal === "Quick" && <Quick {...props} ai={!!ai} slot={slot} />}
             {modal === "Impor" && <Import data={data} save={save} />}
             {modal === "Lokal" && (

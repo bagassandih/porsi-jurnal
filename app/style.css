@@ -2535,3 +2535,86 @@ body:has(.typing) .coachTab[aria-pressed="false"]::after {
     gap: 0 9px;
   }
 }
+
+.weightBalance {
+  margin: 16px 0;
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.weightBalance > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 0;
+}
+.weightBalance b {
+  white-space: nowrap;
+}
+.weightBalance > div:last-child {
+  border-top: 1px solid var(--line);
+  font-weight: 740;
+}
+.supportLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 740;
+}
+.supportLine i {
+  background: var(--muted);
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+}
+.supportLine[data-level="Sedang"] i {
+  background: #df9b28;
+}
+.supportLine[data-level="Kuat"] i {
+  background: var(--accent);
+}
+.weightHelp h3 {
+  font-size: 14px;
+  margin: 16px 0 6px;
+}
+.weightCard .glossaryLink {
+  margin: 12px 0 2px;
+}
+.glossaryLink + details {
+  margin-top: 16px;
+}
+.glossary .termSearch {
+  position: relative;
+  margin: 18px 0;
+}
+.termSearch svg {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  color: var(--muted);
+}
+.glossary input[type="search"] {
+  padding-left: 39px;
+  font-size: 16px;
+}
+.glossary h3 {
+  font-size: 15px;
+  margin: 24px 0 10px;
+}
+.glossary summary {
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 13px 14px;
+}
+.glossary details[open] summary {
+  background: var(--soft);
+  color: var(--accent);
+}
+.glossary details p {
+  padding: 0 12px 8px;
+  line-height: 1.65;
+}

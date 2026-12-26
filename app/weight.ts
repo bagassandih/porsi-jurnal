@@ -1,3 +1,4 @@
+import { activityDelta, activityHistory, calibrate } from "./adaptive";
 import { advance, dailyPlan } from "./plan";
 import { Diary, Weight, iso, round, shift } from "./data";
 
@@ -80,15 +81,38 @@ function energyEstimate(
     date > today
   )
     return;
-  const days = loggedDays(data, date);
+  const history = activityHistory(data, shift(date, 1));
+  const earliest = latest ? shift(latest.date, -42) : data.profile.startDate;
+  const days = loggedDays(data, date)
+    .filter((d) => !earliest || d.date >= earliest)
+    .map((d) => ({
+      ...d,
+      adjustment: activityDelta(history, d.date, tdee),
+    }));
   const start = latest?.date || data.profile.startDate || days[0]?.date;
   if (!start || start > date) return;
+  const calibration = calibrate(data, days, latest, tdee);
+  // A correction takes effect on its weigh-in date. Fade stale evidence
+  // without retroactively changing the path already calculated.
+  const offsetAt = (when: string) =>
+    latest
+      ? Math.round(
+          calibration.offset *
+            Math.max(
+              0,
+              Math.min(1, (28 - daysBetween(latest.date, when)) / 14),
+            ),
+        )
+      : 0;
   let change = 0;
   const path: Weight[] = [{ date: start, kg: base }];
   for (const d of days) {
     // Weigh-ins are morning anchors. Food on that date affects the next day.
     if (d.date < start) continue;
-    change = advance(change, d.kcal - tdee);
+    change = advance(
+      change,
+      d.kcal - tdee - offsetAt(d.date) - (d.adjustment ?? 0),
+    );
     const kg = hundredths(base + change);
     if (!(kg > 0 && kg <= 999)) return;
     path.push({ date: shift(d.date, 1), kg });
@@ -104,10 +128,16 @@ function energyEstimate(
   const average = recent.length
     ? recent.reduce((sum, d) => sum + d.kcal, 0) / recent.length
     : undefined;
+  const activityDays = recent.filter((d) => d.adjustment != null).length;
+  const activity = recent.length
+    ? recent.reduce((sum, d) => sum + (d.adjustment ?? 0), 0) / recent.length
+    : 0;
+  const offset = offsetAt(date);
+  const expenditure = tdee + offset + activity;
   const kg =
     average == null
       ? undefined
-      : round(base + advance(change, average - tdee, 7));
+      : round(base + advance(change, average - expenditure, 7));
   const forecast =
     kg > 0 && kg <= 999
       ? { current, kg, delta: round(kg - current), date: shift(date, 7) }
@@ -116,6 +146,15 @@ function energyEstimate(
     base,
     start,
     tdee,
+    expenditure,
+    selectedActivity: activityDelta(history, date, tdee),
+    selectedActive: history.get(date),
+    activityDays,
+    activity,
+    calibration:
+      latest && daysBetween(latest.date, date) >= 28
+        ? { status: "stale" as const, offset: 0 }
+        : { ...calibration, offset },
     days: path.length - 1,
     current,
     path,

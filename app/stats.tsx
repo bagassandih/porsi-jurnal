@@ -30,12 +30,14 @@ export function Stats({
   date,
   visit,
   log,
+  glossary,
   coach,
 }: {
   data: Diary;
   date: string;
   visit: (date: string) => void;
   log: () => void;
+  glossary: () => void;
   coach?: () => void;
 }) {
   const [range, select] = useState(7),
@@ -240,6 +242,7 @@ export function Stats({
             data={data}
             date={date}
             log={log}
+            glossary={glossary}
             points={ws}
             from={from}
             initial={initial}

@@ -211,3 +211,125 @@ test("Older logs inform the running estimate only, and skipped dates are never z
     undefined,
   );
 });
+
+const week = (start: number, duration: number, kcal = 2000) =>
+  Array.from({ length: duration }, (_, i) => meals(start + i, kcal)).flat();
+const walks = (days: number, active = 200) =>
+  Array.from({ length: days }, (_, i) => ({
+    date: shift(date, -i - 2),
+    count: 4000,
+    burned: active,
+  }));
+const activeDiary: Diary = { ...auto, foods: week(-7, 7), walking: walks(5) };
+test("Only deviations from a recorded activity baseline affect weight; unlogged days remain neutral", () => {
+  const evaluate = (burned: number, history = walks(5)) =>
+    weightOutlook(
+      {
+        ...activeDiary,
+        walking: [...history, { date: shift(date, -1), count: 4000, burned }],
+      },
+      date,
+      date,
+    );
+  assert.equal(weightOutlook(activeDiary, date, date).current, 70);
+  assert.equal(evaluate(200).current, 70);
+  assert.equal(evaluate(400).current, 69.99);
+  assert.equal(evaluate(0).current, 70.01);
+  assert.equal(evaluate(1000, walks(4)).current, 70);
+  assert.equal(
+    evaluate(
+      1000,
+      walks(5).map((w) => ({ ...w, date: shift(w.date, -14) })),
+    ).current,
+    70,
+  );
+  assert.equal(evaluate(1000).energy.activity, 200 / 7);
+  assert.equal(evaluate(1000).energy.expenditure, 2000 + 200 / 7);
+  assert.equal(evaluate(1000).energy.activityDays, 1);
+  const withToday = {
+    ...activeDiary,
+    walking: [...walks(5), { date, count: 9000, burned: 450 }],
+  };
+  const out = weightOutlook(withToday, date, date);
+  assert.equal(out.energy.selectedActivity, 125);
+  assert.equal(out.current, 70);
+  assert.equal(out.forecast.kg, 70);
+  assert.equal(daily(withToday, date).goalKcal, 1750);
+  assert.equal(out.energy.tdee, 2000);
+});
+test("Projection counts separate lifting but skips runs already included in steps", () => {
+  const yesterday = shift(date, -1);
+  const workout = {
+    id: "a",
+    date: yesterday,
+    seconds: 1800,
+    burned: 200,
+    overlap: true,
+  };
+  const testData = {
+    ...activeDiary,
+    walking: [...walks(5), { date: yesterday, count: 4000, burned: 200 }],
+    workouts: [
+      { ...workout, activity: "Lari" },
+      { ...workout, id: "b", activity: "Angkat beban" },
+    ],
+  };
+  assert.equal(weightOutlook(testData, date, date).energy.activity, 100 / 7);
+});
+const measuredDiary = (kcal: number): Diary => ({
+  ...auto,
+  foods: week(-21, 21, kcal),
+  weights: [-21, -14, -7, 0].map((day) => weigh(day, 70)),
+});
+test("Calibration requires consistent intervals and cannot alter targets or real weigh-ins", () => {
+  for (const [intake, offset] of [
+    [2000, 0],
+    [2400, 100],
+    [1600, -100],
+    [3200, 150],
+    [1200, -150],
+  ]) {
+    const data = measuredDiary(intake);
+    const before = JSON.stringify(data);
+    const result = weightOutlook(data, date, date);
+    assert.equal(result.current, 70);
+    assert.equal(result.energy.calibration.offset, offset);
+    assert.equal(result.energy.expenditure, 2000 + offset);
+    assert.equal(result.energy.tdee, 2000);
+    assert.equal(daily(data, date).goalKcal, 1300);
+    assert.equal(JSON.stringify(data), before);
+  }
+});
+test("Sparse, inconsistent or future measurements never trigger calibration", () => {
+  const data = measuredDiary(2000);
+  const outcome = (weights: typeof data.weights, foods = data.foods) =>
+    weightOutlook({ ...data, weights, foods }, date, date).energy.calibration;
+  assert.equal(outcome(data.weights.slice(1)).status, "waiting");
+  assert.equal(outcome([...data.weights.slice(1), weigh(1, 65)]).offset, 0);
+  for (let i = 0; i < 4; i++) {
+    const changed = [...data.weights];
+    changed[i] = { ...changed[i], kg: 75 };
+    assert.equal(outcome(changed).offset, 0);
+  }
+  assert.equal(outcome(data.weights, week(-19, 19, 1600)).status, "sparse");
+  assert.equal(outcome(data.weights, week(-20, 20, 1600)).offset, -100);
+});
+test("Calibration updates only from its weigh-in onward, fades when stale and never leaks to earlier dates", () => {
+  const data = measuredDiary(1600);
+  data.foods.push(...week(0, 30));
+  const tomorrow = shift(date, 1);
+  assert.equal(weightOutlook(data, tomorrow, tomorrow).current, 70.01);
+  const prior = shift(date, -1);
+  assert.equal(weightOutlook(data, prior, date).energy.calibration.offset, 0);
+  const later = shift(date, 21);
+  assert.equal(
+    weightOutlook(data, later, later).energy.calibration.offset,
+    -50,
+  );
+  const stale = shift(date, 28);
+  assert.equal(
+    weightOutlook(data, stale, stale).energy.calibration.status,
+    "stale",
+  );
+  assert.equal(weightOutlook(data, stale, stale).energy.expenditure, 2000);
+});

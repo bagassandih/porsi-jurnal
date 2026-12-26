@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   ChevronDown,
   Scale,
   TrendingDown,
@@ -122,10 +123,22 @@ function Chart({
   );
 }
 
+const sign = (v: number) =>
+  (Math.round(v) > 0 ? "+" : "") + n(Math.round(v) || 0);
+const calibrationLabel = {
+  waiting: "Menunggu tren timbang",
+  inconsistent: "Tren belum konsisten",
+  sparse: "Data makan masih terbatas",
+  aligned: "Sesuai tren timbang",
+  adjusted: "Kalibrasi aktif",
+  stale: "Patokan kembali ke TDEE",
+};
+
 export function WeightCard({
   data,
   date,
   log,
+  glossary,
   points,
   from,
   initial,
@@ -134,6 +147,7 @@ export function WeightCard({
   data: Diary;
   date: string;
   log: () => void;
+  glossary: () => void;
   points?: Weight[];
   from?: string;
   initial?: number;
@@ -152,6 +166,22 @@ export function WeightCard({
     ? Math.round((energy.current - energy.base) * 100) / 100
     : 0;
   const goal = Number(data.profile.goal);
+  const balance =
+    energy?.average == null
+      ? 0
+      : Math.round(energy.expenditure) - Math.round(energy.average);
+  const calibrated = ["aligned", "adjusted"].includes(
+    energy?.calibration.status,
+  );
+  const support =
+    !energy || energy.recent < 4
+      ? "Terbatas"
+      : energy.recent >= 6 &&
+          calibrated &&
+          latest &&
+          daysBetween(latest.date, date) <= 7
+        ? "Kuat"
+        : "Sedang";
   const Icon =
     forecast?.delta > 0
       ? TrendingUp
@@ -164,7 +194,7 @@ export function WeightCard({
         <h2>Berat badan</h2>
         <button className="small" onClick={log}>
           <Scale size={16} />
-          {measured ? "Koreksi" : "Catat"}
+          {measured ? "Koreksi" : "Catat berat"}
         </button>
       </div>
       <div className="weightValues">
@@ -173,7 +203,7 @@ export function WeightCard({
             {measured
               ? "Hasil timbang"
               : current
-                ? "Perkiraan"
+                ? "Estimasi"
                 : latest
                   ? "Timbang terakhir"
                   : "Berat profil"}
@@ -189,7 +219,7 @@ export function WeightCard({
         </div>
         {forecast ? (
           <div>
-            <small>Perkiraan 7 hari lagi</small>
+            <small>Proyeksi 7 hari</small>
             <strong>{kilos(forecast.kg)}</strong>
             <small>{shortDate(forecast.date)}</small>
           </div>
@@ -221,15 +251,46 @@ export function WeightCard({
                 : (difference > 0 ? "Naik " : "Turun ") +
                   kilos(Math.abs(difference))}{" "}
               dari {latest ? "hasil timbang" : "berat profil"}{" "}
-              {kilos(energy.base)} pada {shortDate(energy.start)} ·{" "}
-              {energy.days} hari dihitung.
+              {kilos(energy.base)} pada {shortDate(energy.start)}.
             </small>
           )}
           {forecast ? (
-            <small>
-              Proyeksi memakai rata-rata {n(energy.average)} kkal/hari dari{" "}
-              {energy.recent} hari tercatat dan TDEE {n(energy.tdee)} kkal/hari.
-            </small>
+            <>
+              <div className="weightBalance">
+                <div>
+                  <span>Rata-rata asupan</span>
+                  <b>{n(energy.average)} kkal/hari</b>
+                </div>
+                <div>
+                  <span>Estimasi pengeluaran</span>
+                  <b>{n(energy.expenditure)} kkal/hari</b>
+                </div>
+                <div>
+                  <span>
+                    {balance > 0
+                      ? "Defisit"
+                      : balance < 0
+                        ? "Surplus"
+                        : "Seimbang"}
+                  </span>
+                  <b>{n(Math.abs(balance))} kkal/hari</b>
+                </div>
+              </div>
+              <div className="supportLine" data-level={support}>
+                <i aria-hidden="true" /> Dukungan data {support.toLowerCase()}
+              </div>
+              <small>
+                {energy.recent} dari 7 hari dihitung ·{" "}
+                {latest
+                  ? "Timbang terakhir " + shortDate(latest.date)
+                  : "Belum ada hasil timbang"}
+              </small>
+              <small>
+                {calibrationLabel[energy.calibration.status]}
+                {energy.calibration.offset !== 0 &&
+                  " · " + sign(energy.calibration.offset) + " kkal/hari"}
+              </small>
+            </>
           ) : (
             <small>
               Belum ada cukup catatan makan dalam 7 hari terakhir untuk proyeksi
@@ -255,21 +316,70 @@ export function WeightCard({
         <summary>
           Cara menghitung <ChevronDown size={16} />
         </summary>
+        {energy && (
+          <>
+            {forecast && (
+              <>
+                <h3>Dasar proyeksi per hari</h3>
+                <div className="weightBalance">
+                  <div>
+                    <span>TDEE dasar</span>
+                    <b>{n(energy.tdee)} kkal</b>
+                  </div>
+                  <div>
+                    <span>Selisih aktivitas</span>
+                    <b>{sign(energy.activity)} kkal</b>
+                  </div>
+                  <div>
+                    <span>Kalibrasi timbang</span>
+                    <b>{sign(energy.calibration.offset)} kkal</b>
+                  </div>
+                </div>
+                <p>
+                  Proyeksi mengandaikan pola 7 hari terakhir berlanjut. Dari{" "}
+                  {energy.recent} hari yang dihitung, {energy.activityDays} hari
+                  punya pembanding aktivitas.
+                </p>
+              </>
+            )}
+            <h3>Aktivitas · {shortDate(date)}</h3>
+            <p>
+              {energy.selectedActive == null
+                ? "Belum ada data aktivitas. Pengeluaran mengikuti patokan harian."
+                : energy.selectedActivity == null
+                  ? "Tercatat " +
+                    n(energy.selectedActive) +
+                    " kkal aktif. Penyesuaian mulai berlaku setelah ada 5 hari pembanding dalam 14 hari sebelumnya."
+                  : n(energy.selectedActive) +
+                    " kkal aktif memberi penyesuaian " +
+                    sign(energy.selectedActivity) +
+                    " kkal. Estimasi pengeluaran sementara " +
+                    n(
+                      energy.tdee +
+                        energy.calibration.offset +
+                        energy.selectedActivity,
+                    ) +
+                    " kkal."}
+            </p>
+            <p>
+              Aktivitas rutin sudah masuk TDEE. Porsi hanya memakai sebagian
+              selisih dari kebiasaanmu. Hari tanpa data aktivitas dianggap
+              netral.
+            </p>
+          </>
+        )}
+        <h3>Kalibrasi otomatis</h3>
         <p>
-          Berat profil menjadi patokan pada tanggal mulai target atau hari
-          pertama yang bisa dihitung. Hasil timbang menggantikan estimasi di
-          tanggal itu dan menjadi patokan baru. Makanan hari itu memengaruhi
-          estimasi keesokan harinya.
+          Hasil timbang langsung menjadi patokan baru. Untuk menyesuaikan
+          pengeluaran, Porsi perlu empat hasil timbang berjarak 7–14 hari dengan
+          pola selisih yang konsisten dan catatan makan yang cukup. Target
+          harian tetap mengikuti profil.
         </p>
         <p>
-          Porsi membandingkan asupan dengan kebutuhan energi harian (TDEE) di
-          Profil. Aktivitas rutin sudah termasuk dalam TDEE. Hari kosong dan
-          hari dengan satu kategori makan dilewati.
-        </p>
-        <p>
-          Proyeksi memakai rata-rata asupan dari hari yang memenuhi syarat dalam
-          7 hari sebelumnya. Catatan makan yang belum lengkap dan perubahan
-          cairan tubuh bisa membuat angka timbangan berbeda.
+          Berat awal berasal dari profil. Asupan dan aktivitas memengaruhi
+          estimasi besok. Hari dengan kurang dari dua kategori makan dilewati.
+          Catatan yang kurang lengkap atau perubahan cairan tubuh bisa membuat
+          hasil timbang berbeda.
         </p>
         {!energy && (
           <p>
@@ -285,6 +395,10 @@ export function WeightCard({
           </p>
         )}
       </details>
+      <button type="button" className="link glossaryLink" onClick={glossary}>
+        <BookOpen size={15} />
+        Glosarium
+      </button>
       {Boolean(initial && goal && kg && initial !== goal) && (
         <>
           <div className="meter">
