@@ -5,7 +5,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/*.ts"
+    "test": "tsx --test tests/*.ts",
+    "prebuild": "node scripts/vision-model.mjs",
+    "predev": "node scripts/vision-model.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -19,10 +21,12 @@
     "heic-to": "1.6.7",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "onnxruntime-node": "1.21.0",
     "papaparse": "^5.7.2",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "0.35.6",
     "tesseract.js": "7.0.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"

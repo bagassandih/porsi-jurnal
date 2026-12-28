@@ -1,0 +1,110 @@
+# label | short English visual description | exclusive group (skip = negative)
+-|a non-food object|skip
+-|a screenshot of an app with text|skip
+-|a document or printed page|skip
+-|a landscape or street|skip
+-|a portrait of a person|skip
+-|a room with furniture|skip
+-|a laptop computer or phone|skip
+-|a cat or dog|skip
+-|an empty plate|skip
+-|a blurry blank background|skip
+Nasi putih|steamed white rice|rice
+Nasi goreng|Indonesian fried rice nasi goreng|rice
+Nasi kuning|Indonesian yellow turmeric rice|rice
+Nasi merah|brown rice|rice
+Nasi uduk|nasi lemak coconut rice|rice
+Bubur ayam|chicken rice porridge congee|rice
+Lontong|Indonesian rice cakes lontong|rice
+Nasi campur|mixed Indonesian rice plate with side dishes nasi campur|meal
+Nasi Padang|Indonesian nasi padang with beef rendang and rice|meal
+Nasi ayam|chicken and rice|meal
+Nasi dan ikan|fish with rice|meal
+Nasi dan telur|white rice with fried egg|meal
+Gado-gado|Indonesian gado gado vegetable salad with peanut sauce|meal
+Soto ayam|Indonesian soto ayam chicken soup|meal
+Bakso|Indonesian bakso meatball soup|meal
+Sop sayur|clear vegetable soup|meal
+Mie goreng|stir fried noodles mie goreng|noodle
+Mie kuah|instant noodle soup ramen|noodle
+Mie ayam|chicken noodles mie ayam|noodle
+Bihun goreng|fried rice vermicelli|noodle
+Spageti|spaghetti pasta with sauce|noodle
+Pasta|macaroni pasta|noodle
+Kentang goreng|french fries|potato
+Kentang rebus|boiled potatoes|potato
+Ubi jalar|sweet potato|potato
+Singkong|cassava|potato
+Jagung|corn on the cob|corn
+Ayam goreng|crispy fried chicken|chicken
+Ayam panggang|sliced grilled chicken breast|chicken
+Ayam bakar|grilled chicken leg ayam bakar|chicken
+Sate ayam|grilled satay skewers in peanut sauce|chicken
+Daging sapi|grilled sliced beef steak|meat
+Rendang|Indonesian beef rendang|meat
+Sosis|sausages|meat
+Nugget ayam|breaded chicken nuggets|chicken
+Ikan goreng|crispy fried fish|fish
+Ikan bakar|grilled whole fish|fish
+Salmon|salmon fillet|fish
+Udang|shrimp prawns|seafood
+Cumi|calamari squid|seafood
+Telur rebus|sliced boiled egg with yellow yolk|egg
+Telur ceplok|sunny side up fried egg|egg
+Telur dadar|omelette|egg
+Telur orak-arik|scrambled eggs|egg
+Tahu|fried tofu cubes|tofu
+Tempe goreng|sliced fried tempeh|tempe
+Sambal|Indonesian red chili paste sambal|sauce
+Kerupuk|prawn crackers|cracker
+Brokoli|green broccoli florets|greens
+Kangkung|stir fried water spinach|greens
+Sayur bayam|spinach|greens
+Salad sayur|fresh green vegetable salad|salad
+Capcay|mixed stir fried vegetables with carrots|salad
+Timun|sliced cucumbers|cucumber
+Tomat|cherry tomatoes|tomato
+Wortel|sliced carrots|carrot
+Pizza|pizza|meal
+Burger|hamburger|meal
+Sandwich|sandwich|meal
+Sushi|sushi rolls|meal
+Siomay|steamed dumplings dim sum|meal
+Lumpia|fried spring rolls|snack
+Martabak manis|Indonesian martabak manis sweet pancake|snack
+Pisang goreng|fried banana fritters|snack
+Roti tawar|white sliced bread|bread
+Roti panggang|toast|bread
+Croissant|croissant|bread
+Donat|doughnut|cake
+Kue|slice of cake|cake
+Biskuit|cookies biscuits|cake
+Cokelat|chocolate bar|cake
+Keripik|potato chips|snack
+Kacang tanah|peanuts|nuts
+Almon|almonds|nuts
+Oatmeal|bowl of oatmeal|breakfast
+Sereal|breakfast cereal with milk|breakfast
+Yoghurt|yogurt|breakfast
+Pancake|pancakes|breakfast
+Es krim|ice cream|dessert
+Pisang|banana|banana
+Apel|apple fruit|apple
+Jeruk|orange fruit|orange
+Mangga|mango|mango
+Semangka|watermelon|melon
+Pepaya|papaya|papaya
+Alpukat|avocado|avocado
+Anggur|grapes|grape
+Stroberi|strawberries|berry
+Nanas|pineapple|pineapple
+Es teh|glass of iced tea|drink
+Teh|cup of tea|drink
+Kopi hitam|black coffee|drink
+Kopi susu|latte milk coffee|drink
+Es kopi susu|iced latte|drink
+Susu|glass of milk|drink
+Jus jeruk|orange juice|drink
+Minuman bersoda|cola soda|drink
+Boba|bubble tea|drink
+Air putih|drinking water|drink

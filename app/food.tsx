@@ -91,6 +91,7 @@ export function Editor({
     [base, scale] = useState(seed),
     [msg, say] = useState(""),
     [source, setSource] = useState(""),
+    [examplePortion, setExamplePortion] = useState(false),
     [code, barcode] = useState(""),
     [busy, wait] = useState(false);
   function fill(row: Food) {
@@ -184,6 +185,7 @@ export function Editor({
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
       if ("image" in payload) switchText(false);
+      setExamplePortion(res.headers.get("X-Porsi-Provider") === "CLIP");
       setSource(aiSource(res));
       mark(true);
       correct("");
@@ -270,6 +272,7 @@ export function Editor({
         if (estimated) fill(seed);
         preview(jpeg);
         setSource("");
+        setExamplePortion(false);
         mark(false);
         switchText(false);
         correct("");
@@ -336,6 +339,12 @@ export function Editor({
       </button>
     </>
   );
+  const portionNote = examplePortion && estimated && (
+    <p className="reply" role="status">
+      Pemindai cadangan memakai contoh porsi. Berat tidak diukur dari foto. Cek
+      jenis makanan dan gramnya sebelum menyimpan.
+    </p>
+  );
   if (batch.length)
     return (
       <form
@@ -357,6 +366,12 @@ export function Editor({
           {fmt(r.date)} · Estimasi {batch.length} item. Ubah gram untuk
           menyesuaikan nutrisi atau buang item yang tidak sesuai.
         </p>
+        {photo && selectedPhoto && (
+          <div className="photoPreview">
+            <img src={selectedPhoto} alt="Foto makanan untuk dibandingkan" />
+          </div>
+        )}
+        {portionNote}
         <fieldset disabled={busy}>
           <FoodDrafts foods={batch} change={split} />
           {revise}
@@ -498,6 +513,7 @@ export function Editor({
             )}
           </>
         )}
+        {portionNote}
         {revise}
         {!busy && source && <small>Estimasi dari {source}</small>}
         {!busy && !voice && msg && <p role="status">{msg}</p>}

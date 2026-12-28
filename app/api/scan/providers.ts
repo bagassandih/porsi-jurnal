@@ -113,12 +113,16 @@ export async function complete(
     },
   ];
   // Keep the entire chain below the client's 55s timeout, including body reads.
-  const budget = AbortSignal.timeout(47000);
+  // Leave room to classify the photo on this server during an outage.
+  const gallery = image && multi;
+  const budget = AbortSignal.timeout(gallery ? 12000 : 47000);
   for (const [index, provider] of list.entries()) {
     const router = provider.name === openRouter.name;
     const canSwitch = index + 1 < list.length;
     if (signal.aborted || budget.aborted) return { status: 504 };
-    const timeout = AbortSignal.timeout(canSwitch ? 15000 : 45000);
+    const timeout = AbortSignal.timeout(
+      gallery ? 6000 : canSwitch ? 15000 : 45000,
+    );
     let received = false;
     try {
       const res = await fetch(provider.url, {

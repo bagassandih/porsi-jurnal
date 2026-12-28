@@ -11,3 +11,4 @@ next-env.d.ts
 *.key
 platelens_export_*.json
 [Pp]orsi-*.json
+/models/vision.onnx
