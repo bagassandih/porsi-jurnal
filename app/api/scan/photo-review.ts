@@ -20,7 +20,7 @@ export async function reviewPhoto(
       stage: "perception",
       prompt: perceptionPrompt,
     },
-    AbortSignal.any([signal, AbortSignal.timeout(26000)]),
+    AbortSignal.any([signal, AbortSignal.timeout(31000)]),
   );
   if ("status" in perception) return perception;
   const info = cleanReviewInfo(perception.parsed);

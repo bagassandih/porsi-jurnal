@@ -46,7 +46,7 @@ export function Editor({
   const [raw, read] = useState(""),
     [fallback, switchText] = useState(false);
   const voice = mode === "Suara",
-    text = voice || mode === "Teks" || fallback;
+    text = voice || mode === "Teks" || (fallback && !photo);
   const [portion, slide] = useState(100),
     [micState, setMic] = useState<MicState>("idle"),
     [selectedPhoto, preview] = useState(""),
@@ -309,6 +309,9 @@ export function Editor({
         switchText(false);
         correct("");
         say("");
+        if (photo && ai && signedIn) {
+          await estimate({ image: jpeg, review: true });
+        }
       }
     } catch {
       say(
@@ -448,31 +451,36 @@ export function Editor({
                 );
               })()}
             {photo && selectedPhoto && (
-              <div className="chips">
-                {[
-                  "Ada makanan tertutup",
-                  "Berminyak / warung",
-                  "Porsi penuh",
-                ].map((h) => (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    key={h}
-                    onClick={() => {
-                      const hint = [photoHint, h].filter(Boolean).join("; ");
-                      setPhotoHint(hint);
-                      estimate({
-                        image: selectedPhoto,
-                        text: hint,
-                        review: true,
-                        ...(contextPhoto ? { contextImage: contextPhoto } : {}),
-                      });
-                    }}
-                  >
-                    {h}
-                  </button>
-                ))}
-              </div>
+              <details>
+                <summary>Koreksi pengamatan (opsional)</summary>
+                <div className="chips">
+                  {[
+                    "Ada makanan tertutup",
+                    "Berminyak / warung",
+                    "Porsi penuh",
+                  ].map((h) => (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      key={h}
+                      onClick={() => {
+                        const hint = [photoHint, h].filter(Boolean).join("; ");
+                        setPhotoHint(hint);
+                        estimate({
+                          image: selectedPhoto,
+                          text: hint,
+                          review: true,
+                          ...(contextPhoto
+                            ? { contextImage: contextPhoto }
+                            : {}),
+                        });
+                      }}
+                    >
+                      {h}
+                    </button>
+                  ))}
+                </div>
+              </details>
             )}
           </div>
         )}
@@ -620,11 +628,19 @@ export function Editor({
                 accept="image/*,.heic,.heif"
                 onChange={(e) => chooseFile(e.currentTarget)}
               />
-              <button type="button" onClick={() => camera.current?.click()}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => camera.current?.click()}
+              >
                 <Camera size={21} />
                 Kamera
               </button>
-              <button type="button" onClick={() => gallery.current?.click()}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => gallery.current?.click()}
+              >
                 <ImagePlus size={21} />
                 Pilih dari galeri
               </button>
@@ -651,8 +667,9 @@ export function Editor({
                     <X size={18} />
                   </button>
                 </div>
-                {!estimated && (
-                  <>
+                {!estimated && !busy && (
+                  <details className="draft">
+                    <summary>Opsi foto (opsional)</summary>
                     <label>
                       Potong area foto · {crop}%
                       <input
@@ -758,23 +775,21 @@ export function Editor({
                         </button>
                       ))}
                     </div>
-                  </>
-                )}
-                {!estimated && (
-                  <label>
-                    Isi foto (opsional)
-                    <textarea
-                      maxLength={800}
-                      rows={2}
-                      value={photoHint}
-                      onChange={(e) => setPhotoHint(e.target.value)}
-                      placeholder="Nasi dan bihun, topping ayam orak-arik, satu kotak penuh"
-                    />
-                    <small>
-                      Sebutkan lapisan atau lauk yang tertutup. Tambahkan berat
-                      jika diketahui.
-                    </small>
-                  </label>
+                    <label>
+                      Isi foto (opsional)
+                      <textarea
+                        maxLength={800}
+                        rows={2}
+                        value={photoHint}
+                        onChange={(e) => setPhotoHint(e.target.value)}
+                        placeholder="Tambahkan detail jika ada makanan yang tertutup"
+                      />
+                      <small>
+                        Sebutkan lapisan atau lauk yang tertutup. Tambahkan
+                        berat jika diketahui.
+                      </small>
+                    </label>
+                  </details>
                 )}
                 {!estimated && (
                   <button

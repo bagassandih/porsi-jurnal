@@ -132,16 +132,34 @@ export async function complete(
   // Leave room to classify the photo on this server during an outage.
   const gallery = image && multi;
   const budget = AbortSignal.timeout(
-    stage === "perception" ? 25000 : stage === "estimation" ? 18000 : gallery ? 12000 : 47000,
+    stage === "perception"
+      ? 30000
+      : stage === "estimation"
+        ? 18000
+        : gallery
+          ? 12000
+          : 47000,
   );
   for (const [index, provider] of list.entries()) {
     const router = provider.name === openRouter.name;
     const canSwitch = index + 1 < list.length;
     if (signal.aborted || budget.aborted) return { status: 504 };
     const timeout = AbortSignal.timeout(
-      stage === "perception" ? (canSwitch ? 10000 : 15000)
-        : stage === "estimation" ? (canSwitch ? 7000 : 12000)
-        : gallery ? 6000 : canSwitch ? 15000 : 45000,
+      stage === "perception"
+        ? index === 0 && canSwitch
+          ? 16000
+          : canSwitch
+            ? 8000
+            : 10000
+        : stage === "estimation"
+          ? canSwitch
+            ? 7000
+            : 12000
+          : gallery
+            ? 6000
+            : canSwitch
+              ? 15000
+              : 45000,
     );
     let received = false;
     try {
