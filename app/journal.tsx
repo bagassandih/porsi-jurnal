@@ -2,6 +2,7 @@ import { weightOutlook, kilos } from "./weight";
 import { energy, included } from "./energy";
 import { ActivityPanel } from "./activity";
 import { useState, useRef, useEffect } from "react";
+import { mergeExistingFoods, ungroupFoods } from "./meal-group";
 import { Food, Diary, meals, round, iso, shift } from "./data";
 import {
   n,
@@ -414,6 +415,18 @@ function MealGroup({ children, ...props }: Props & { children: Food[] }) {
           <PenLine size={15} /> Ubah nama hidangan
         </button>
       )}
+      <button
+        className="small"
+        type="button"
+        onClick={() =>
+          props.save({
+            ...props.data,
+            foods: ungroupFoods(props.data.foods, first.mealGroup!),
+          })
+        }
+      >
+        Pisahkan grup
+      </button>
     </details>
   );
 }
@@ -430,8 +443,85 @@ function groupedRows(list: Food[], props: Props) {
     return [<MealGroup key={r.mealGroup} children={children} {...props} />];
   });
 }
+function GroupExisting({
+  list,
+  close,
+  ...props
+}: Props & { list: Food[]; close: () => void }) {
+  const [selected, setSelected] = useState<Set<Food>>(new Set());
+  const [name, setName] = useState("");
+  const valid = list.filter((f) => selected.has(f));
+  return (
+    <form
+      className="draft"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid.length < 2) return;
+        props.save({
+          ...props.data,
+          foods: mergeExistingFoods(
+            props.data.foods,
+            new Set(valid),
+            name,
+            crypto.randomUUID(),
+          ),
+        });
+        close();
+      }}
+    >
+      <b>Pilih minimal dua entri</b>
+      {list.map((f, i) => (
+        <label className="line" key={i}>
+          <input
+            type="checkbox"
+            checked={selected.has(f)}
+            onChange={(e) => {
+              const next = new Set(selected);
+              if (e.target.checked) next.add(f);
+              else next.delete(f);
+              setSelected(next);
+            }}
+          />
+          <span className="grow">
+            {f.name}
+            <small>
+              {[
+                f.time,
+                n(f.kcal) + " kkal",
+                f.mealGroupName && "Dalam " + f.mealGroupName,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </span>
+        </label>
+      ))}
+      <label>
+        Nama hidangan
+        <input
+          maxLength={100}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Misalnya nasi orak-arik ayam"
+        />
+      </label>
+      <small>
+        Entri terpilih masuk ke grup baru. Kalori dan rincian tetap sama.
+      </small>
+      <div className="line">
+        <button className="primary" disabled={valid.length < 2}>
+          Gabungkan {valid.length} entri
+        </button>
+        <button type="button" onClick={close}>
+          Batal
+        </button>
+      </div>
+    </form>
+  );
+}
 export function Meals(props: Props) {
   const { data, date, open } = props;
+  const [groupingMeal, setGroupingMeal] = useState<string | null>(null);
   const items = data.foods.filter((r) => r.date === date);
   return (
     <div>
@@ -462,7 +552,27 @@ export function Meals(props: Props) {
                   <Plus size={17} />
                 </span>
               </button>
-              {groupedRows(list, props)}
+              {groupingMeal === date + m ? (
+                <GroupExisting
+                  key={date + m}
+                  list={list}
+                  {...props}
+                  close={() => setGroupingMeal(null)}
+                />
+              ) : (
+                <>
+                  {groupedRows(list, props)}
+                  {list.length >= 2 && (
+                    <button
+                      className="small"
+                      type="button"
+                      onClick={() => setGroupingMeal(date + m)}
+                    >
+                      Kelompokkan entri
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           );
         })}

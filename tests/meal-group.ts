@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupDraftFoods, emptyComponent } from "../app/meal-group";
+import {
+  groupDraftFoods,
+  emptyComponent,
+  mergeExistingFoods,
+  ungroupFoods,
+} from "../app/meal-group";
 import type { Food } from "../app/data";
 
 const food = (name: string, meal = "Makan malam"): Food => ({
@@ -43,4 +48,34 @@ test("Ungrouping clears old group metadata and new components start empty", () =
     c: 0,
     f: 0,
   });
+});
+test("Existing entries can be regrouped and separated without changing nutrition", () => {
+  const a = { ...food("Nasi"), mealGroup: "old", mealGroupName: "Old" };
+  const b = { ...food("Ayam"), mealGroup: "old", mealGroupName: "Old" };
+  const c = food("Bihun");
+  const d = food("Teh", "Camilan");
+  const source = [a, b, c, d];
+  const merged = mergeExistingFoods(
+    source,
+    new Set([a, c]),
+    "Nasi ayam",
+    "new",
+  );
+  assert.equal(merged[0].mealGroup, "new");
+  assert.equal(merged[2].mealGroup, "new");
+  assert.equal(merged[1].mealGroup, undefined);
+  assert.equal(merged[3], d);
+  assert.equal(
+    merged.reduce((n, f) => n + f.kcal, 0),
+    400,
+  );
+  assert.equal(ungroupFoods(merged, "new")[0].mealGroup, undefined);
+  assert.equal(source[0].mealGroup, "old");
+});
+test("Existing grouping requires at least two entries on the same day and meal", () => {
+  const a = food("Nasi"),
+    b = food("Ayam", "Camilan");
+  const source = [a, b];
+  assert.equal(mergeExistingFoods(source, new Set([a]), "", "new"), source);
+  assert.equal(mergeExistingFoods(source, new Set([a, b]), "", "new"), source);
 });
