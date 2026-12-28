@@ -1,0 +1,85 @@
+import {
+  cleanReviewInfo,
+  perceptionPrompt,
+  estimationPrompt,
+} from "../../meal-review";
+import { complete } from "./providers";
+
+export async function reviewPhoto(
+  image: string,
+  contextImage: string | undefined,
+  text: string,
+  signal: AbortSignal,
+) {
+  const perception = await complete(
+    {
+      image,
+      contextImage,
+      text,
+      multi: true,
+      prompt: perceptionPrompt,
+    },
+    AbortSignal.any([signal, AbortSignal.timeout(18000)]),
+  );
+  if ("status" in perception) return perception;
+  const info = cleanReviewInfo(perception.parsed);
+  if (!info.visible.length && !info.uncertain.length)
+    return { status: 422 } as const;
+  const estimation = await complete(
+    {
+      text: JSON.stringify({ perception: info, userDescription: text }),
+      multi: true,
+      prompt: estimationPrompt,
+    },
+    AbortSignal.any([signal, AbortSignal.timeout(22000)]),
+  );
+  if ("status" in estimation) return estimation;
+  const foods = Array.isArray(estimation.parsed.foods)
+    ? estimation.parsed.foods
+    : [];
+  const total = foods.reduce(
+    (sum, f) =>
+      sum +
+      (typeof f?.kcal === "number" && Number.isFinite(f.kcal)
+        ? Math.max(0, f.kcal)
+        : 0),
+    0,
+  );
+  const estimatedReview = cleanReviewInfo(estimation.parsed.review);
+  const range =
+    estimatedReview.range && total > 0
+      ? {
+          low: Math.min(estimatedReview.range.low, total),
+          mid: total,
+          high: Math.max(estimatedReview.range.high, total),
+        }
+      : {
+          low: Math.round(total * 0.75),
+          mid: total,
+          high: Math.round(total * 1.3),
+        };
+  return {
+    parsed: {
+      ...estimation.parsed,
+      review: cleanReviewInfo({
+        ...info,
+        ...((estimation.parsed.review as Record<string, unknown>) || {}),
+        container: info.container,
+        fill: info.fill,
+        visible: info.visible,
+        oil: info.oil,
+        range,
+        assumptions: [
+          ...info.assumptions,
+          ...estimatedReview.assumptions,
+        ].slice(0, 8),
+        uncertain: info.uncertain.length
+          ? info.uncertain
+          : info.fill === "penuh"
+            ? ["Isi di bawah topping belum dapat dipastikan"]
+            : [],
+      }),
+    },
+    provider: perception.provider,
+  };
+}

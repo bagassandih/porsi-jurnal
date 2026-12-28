@@ -114,3 +114,13 @@ Ketuk satu sesi di Aktivitas untuk mengedit, menyalin atau menghapusnya. Angka d
 Kalori aktif menggunakan perkiraan (MET − 1) × berat dalam kg × durasi dalam jam dengan intensitas perwakilan dari [Compendium of Physical Activities](https://pacompendium.com/). Berat diambil dari timbangan terakhir sampai tanggal itu, lalu dari profil jika tidak ada. Untuk langkah, perkiraan awal panjang langkah sebesar 41,4% tinggi bisa diubah. Durasi diperkirakan dari jarak dan tempo jalan. Angka ini perkiraan dan bisa berbeda dari hasil alat.
 
 Buka **Coach** di tengah navigasi utama. Ringkasan otomatis dihitung di perangkat. Saat diminta, analisis AI memakai total termasuk cairan dan aktivitas. Chat AI Coach menyertakan tiga percakapan terakhir, draf, target, preferensi, alergi dan ringkasan harian. Rekap 7 hari beserta perubahan berat dan tujuan bersifat opsional. Chat dan draf Coach tetap tersedia saat berpindah menu pada tanggal yang sama. Ganti tanggal, muat ulang, keluar atau pilih Mulai ulang untuk mengakhiri sesi. Pertanyaan, estimasi dan ide menu dijawab lewat teks. Awali pesan dengan **Catat** untuk membuat draf, misalnya “Catat nasi 150 g dan lari 30 menit”. Saat draf sudah ada, gunakan **Koreksi** untuk mengubahnya, misalnya “Koreksi nasi jadi 100 g”. Indikator di atas kolom pesan muncul sebelum permintaan draf dikirim. Entri baru tersimpan setelah konfirmasi. Kamu bisa mengurungkan penyimpanan terakhir selama enam detik. Saat mengimpor ulang, pilih Lengkapi nutrisi saja untuk mengisi data yang kosong pada makanan yang ID dan rincian porsinya masih cocok.
+
+### Review foto dan evaluasi
+
+Foto fisik dapat disertai satu screenshot menu sebagai konteks. Porsi menjalankan pengamatan lalu estimasi nutrisi. Lapisan yang tertutup tetap ditandai sebagai belum pasti. Pengamatan minyak dari foto bersifat perkiraan. Periksa jumlah minyak yang sudah masuk hidangan sebelum menambahkannya lagi.
+
+Draf menyediakan koreksi cepat dan pilihan berat total isi kotak. Pilihan berat adalah asumsi yang dipilih pengguna. Minuman dipisahkan dari berat makanan. Item yang disimpan bersama dikelompokkan di jurnal. Menghapus satu item dari draf mengeluarkannya dari total.
+
+Evaluasi opsional menyimpan maksimal 20 perbandingan dan hash foto di penyimpanan lokal browser. Tidak ada foto mentah atau pengiriman otomatis. Pengguna dapat mengekspor atau menghapus catatan tersebut dari draf.
+
+CI menjalankan tes kontrak pengamatan dan perhitungan dengan kasus sintetis. Pengukuran akurasi visual memerlukan kumpulan foto berizin dengan berat dan estimasi energi pembanding. Foto pribadi tidak dimasukkan ke repositori publik.

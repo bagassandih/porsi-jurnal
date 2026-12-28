@@ -348,6 +348,29 @@ function Row({ r, open, save, data }: Props & { r: Food }) {
     </div>
   );
 }
+// Group only entries explicitly saved together. Totals still use the flat list.
+function groupedRows(list: Food[], props: Props) {
+  const seen = new Set<string>();
+  return list.flatMap((r, j) => {
+    if (!r.mealGroup) return [<Row key={"row-" + j} r={r} {...props} />];
+    if (seen.has(r.mealGroup)) return [];
+    seen.add(r.mealGroup);
+    const children = list.filter((f) => f.mealGroup === r.mealGroup);
+    if (children.length === 1)
+      return [<Row key={r.mealGroup} r={r} {...props} />];
+    return [
+      <details className="draft" key={r.mealGroup}>
+        <summary>
+          {r.mealGroupName || "Satu hidangan"} · {n(sum(children, "kcal"))} kkal
+          · {children.length} item
+        </summary>
+        {children.map((child, i) => (
+          <Row key={i} r={child} {...props} />
+        ))}
+      </details>,
+    ];
+  });
+}
 export function Meals(props: Props) {
   const { data, date, open } = props;
   const items = data.foods.filter((r) => r.date === date);
@@ -380,9 +403,7 @@ export function Meals(props: Props) {
                   <Plus size={17} />
                 </span>
               </button>
-              {list.map((r, j) => (
-                <Row key={r.originId || r.date + r.name + j} r={r} {...props} />
-              ))}
+              {groupedRows(list, props)}
             </div>
           );
         })}

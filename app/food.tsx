@@ -1,3 +1,5 @@
+import { recordFeedback, feedbackFile, clearFeedback } from "./review-feedback";
+import { adjustedRange, cleanReviewInfo, type MealReview } from "./meal-review";
 import { aiSource } from "./ai-source";
 import { Progress, Dots } from "./progress";
 import { FoodDrafts, compact } from "./coach";
@@ -49,11 +51,19 @@ export function Editor({
     [micState, setMic] = useState<MicState>("idle"),
     [selectedPhoto, preview] = useState(""),
     [photoHint, setPhotoHint] = useState(""),
+    [contextPhoto, setContextPhoto] = useState(""),
+    [originalPhoto, setOriginalPhoto] = useState(""),
+    [crop, setCrop] = useState(100),
+    [review, setReview] = useState<MealReview | null>(null),
+    [feedback, setFeedback] = useState(false),
+    [reason, setReason] = useState(""),
     [retain, remember] = useState(false);
+  const originalDraft = useRef<Food[]>([]);
   const listening = micState !== "idle";
   const recorder = useRef<ReturnType<typeof startDictation>>(null),
     camera = useRef<HTMLInputElement>(null),
     gallery = useRef<HTMLInputElement>(null),
+    contextPicker = useRef<HTMLInputElement>(null),
     thumb = useRef("");
   useEffect(() => {
     if (!voice) return;
@@ -145,7 +155,12 @@ export function Editor({
     }
   }
   const [description, describe] = useState("");
-  async function estimate(payload: { image: string } | { text: string }) {
+  async function estimate(payload: {
+    image?: string;
+    text?: string;
+    contextImage?: string;
+    review?: boolean;
+  }) {
     wait(true);
     setSource("");
     say(
@@ -160,7 +175,7 @@ export function Editor({
       if (!token) return say("Masuk dulu lewat Profil dengan akun pemilik.");
       const res = await fetch("/api/scan", {
         method: "POST",
-        signal: AbortSignal.timeout(55000),
+        signal: AbortSignal.timeout(59000),
         headers: {
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
@@ -186,6 +201,7 @@ export function Editor({
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
       if ("image" in payload) switchText(false);
+      setReview(result.review ? cleanReviewInfo(result.review) : null);
       setExamplePortion(
         ["CLIP", "Contoh kotak"].includes(
           res.headers.get("X-Porsi-Provider") || "",
@@ -195,6 +211,11 @@ export function Editor({
       mark(true);
       correct("");
       if (result.foods?.length >= 1) {
+        originalDraft.current = result.foods.map((f: Food) => ({
+          ...f,
+          date: r.date,
+          meal: r.meal,
+        }));
         split(
           result.foods.map((f: Food) => ({
             ...f,
@@ -276,6 +297,9 @@ export function Editor({
         thumb.current = tiny.toDataURL("image/webp", 0.52);
         if (estimated) fill(seed);
         preview(jpeg);
+        setOriginalPhoto(jpeg);
+        setCrop(100);
+        setReview(null);
         setSource("");
         setExamplePortion(false);
         mark(false);
@@ -355,15 +379,27 @@ export function Editor({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy && !correction.trim())
+          if (!busy && !correction.trim()) {
+            const group = crypto.randomUUID();
+            if (feedback && selectedPhoto)
+              void recordFeedback(
+                selectedPhoto,
+                originalDraft.current,
+                batch,
+                reason,
+              );
             multi(
               batch.map((f, i) => ({
                 ...f,
+                ...(batch.length > 1
+                  ? { mealGroup: group, mealGroupName: "Satu hidangan" }
+                  : {}),
                 ...(i === 0 && retain && thumb.current
                   ? { thumb: thumb.current }
                   : {}),
               })),
             );
+          }
         }}
       >
         {working}
@@ -376,6 +412,67 @@ export function Editor({
             <img src={selectedPhoto} alt="Foto makanan untuk dibandingkan" />
           </div>
         )}
+        {review && (
+          <div className="draft">
+            <b>Hasil pengamatan foto</b>
+            <small>
+              Wadah {review.container} · Isi {review.fill} · Minyak {review.oil}
+            </small>
+            {review.visible.length > 0 && (
+              <small>Terlihat {review.visible.join(", ")}</small>
+            )}
+            {review.uncertain.length > 0 && (
+              <small>
+                Belum pasti {review.uncertain.join(", ")}. Cek lapisan bawah.
+              </small>
+            )}
+            {review.assumptions.map((a, i) => (
+              <small key={i}>{a}</small>
+            ))}
+            {review.range &&
+              (() => {
+                const range = adjustedRange(
+                  review,
+                  batch,
+                  originalDraft.current,
+                );
+                return (
+                  range && (
+                    <small>
+                      Rentang perkiraan {n(range.low)}–{n(range.high)} kkal
+                    </small>
+                  )
+                );
+              })()}
+            {photo && selectedPhoto && (
+              <div className="chips">
+                {[
+                  "Ada bihun di bawah nasi",
+                  "Berminyak / warung",
+                  "Porsi penuh",
+                ].map((h) => (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    key={h}
+                    onClick={() => {
+                      const hint = [photoHint, h].filter(Boolean).join("; ");
+                      setPhotoHint(hint);
+                      estimate({
+                        image: selectedPhoto,
+                        text: hint,
+                        review: true,
+                        ...(contextPhoto ? { contextImage: contextPhoto } : {}),
+                      });
+                    }}
+                  >
+                    {h}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {portionNote}
         <fieldset disabled={busy}>
           <FoodDrafts foods={batch} change={split} />
@@ -383,6 +480,54 @@ export function Editor({
         </fieldset>
         {!busy && source && <small>Estimasi dari {source}</small>}
         {!busy && msg && <p role="status">{msg}</p>}
+        {photo && (
+          <details className="draft">
+            <summary>Catatan evaluasi opsional</summary>
+            <label className="line">
+              <input
+                type="checkbox"
+                checked={feedback}
+                onChange={(e) => setFeedback(e.target.checked)}
+              />
+              Simpan perbandingan estimasi dan edit di perangkat ini
+            </label>
+            <small>
+              Termasuk hash foto dan angka makanan. Maksimal 20 catatan, tanpa
+              berkas foto. Ekspor hanya jika ingin membagikannya.
+            </small>
+            {feedback && (
+              <input
+                maxLength={160}
+                placeholder="Alasan koreksi (opsional)"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const url = URL.createObjectURL(
+                  new Blob([feedbackFile()], { type: "application/json" }),
+                );
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "porsi-evaluasi.json";
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Ekspor catatan lokal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm("Hapus catatan evaluasi lokal?")) clearFeedback();
+              }}
+            >
+              Hapus catatan lokal
+            </button>
+          </details>
+        )}
         <button className="primary" disabled={busy || !!correction.trim()}>
           Simpan {batch.length} item · {n(sum(batch, "kcal") || 0)} kkal
         </button>
@@ -492,6 +637,9 @@ export function Editor({
                     onClick={() => {
                       preview("");
                       setPhotoHint("");
+                      setContextPhoto("");
+                      setOriginalPhoto("");
+                      setReview(null);
                       thumb.current = "";
                       remember(false);
                       if (!estimated) say("");
@@ -500,6 +648,115 @@ export function Editor({
                     <X size={18} />
                   </button>
                 </div>
+                {!estimated && (
+                  <>
+                    <label>
+                      Potong area foto · {crop}%
+                      <input
+                        type="range"
+                        min={40}
+                        max={100}
+                        step={5}
+                        value={crop}
+                        onChange={async (e) => {
+                          const value = +e.target.value;
+                          setCrop(value);
+                          if (!originalPhoto) return;
+                          const img = new Image();
+                          img.src = originalPhoto;
+                          await img.decode().catch(() => {});
+                          if (!img.naturalWidth) return;
+                          const canvas = document.createElement("canvas");
+                          const w = Math.round(
+                              (img.naturalWidth * value) / 100,
+                            ),
+                            h = Math.round((img.naturalHeight * value) / 100);
+                          canvas.width = w;
+                          canvas.height = h;
+                          canvas
+                            .getContext("2d")
+                            ?.drawImage(
+                              img,
+                              (img.naturalWidth - w) / 2,
+                              (img.naturalHeight - h) / 2,
+                              w,
+                              h,
+                              0,
+                              0,
+                              w,
+                              h,
+                            );
+                          preview(mealImage(canvas));
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*,.heic,.heif"
+                      hidden
+                      ref={contextPicker}
+                      onChange={async (e) => {
+                        const file = e.currentTarget.files?.[0];
+                        e.currentTarget.value = "";
+                        if (!file) return;
+                        try {
+                          setContextPhoto(mealImage(await photoCanvas(file)));
+                        } catch {
+                          say("Screenshot menu tidak bisa dibuka.");
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="small"
+                      onClick={() => contextPicker.current?.click()}
+                    >
+                      Lampirkan screenshot menu
+                    </button>
+                    <small>
+                      Saat dipindai, foto dan screenshot dikirim ke layanan AI.
+                      Screenshot dipakai sebagai konteks pesanan.
+                    </small>
+                    {contextPhoto && (
+                      <div className="photoPreview">
+                        <img src={contextPhoto} alt="Konteks menu" />
+                        <button
+                          type="button"
+                          className="close"
+                          onClick={() => setContextPhoto("")}
+                          aria-label="Lepas screenshot"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                    )}
+                    <div className="chips">
+                      {[
+                        "Ada lapisan tersembunyi",
+                        "Berminyak / warung",
+                        "Porsi penuh",
+                      ].map((h) => (
+                        <button
+                          type="button"
+                          key={h}
+                          aria-pressed={photoHint.includes(h)}
+                          onClick={() =>
+                            setPhotoHint((old) =>
+                              old.includes(h)
+                                ? old
+                                    .replace(h, "")
+                                    .replace(/;\s*;/g, ";")
+                                    .trim()
+                                : [old, h].filter(Boolean).join("; "),
+                            )
+                          }
+                        >
+                          {h}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 {!estimated && (
                   <label>
                     Isi foto (opsional)
@@ -524,6 +781,8 @@ export function Editor({
                     onClick={() =>
                       estimate({
                         image: selectedPhoto,
+                        review: true,
+                        ...(contextPhoto ? { contextImage: contextPhoto } : {}),
                         ...(photoHint.trim() ? { text: photoHint.trim() } : {}),
                       })
                     }

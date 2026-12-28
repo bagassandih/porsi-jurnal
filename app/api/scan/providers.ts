@@ -43,6 +43,7 @@ type Input = {
   prompt: string;
   text: string;
   image?: string;
+  contextImage?: string;
   multi: boolean;
 };
 type Completion =
@@ -80,7 +81,7 @@ function cooldown(res: Response, status: number) {
 }
 
 export async function complete(
-  { prompt, text, image, multi, retryPhoto }: Input,
+  { prompt, text, image, contextImage, multi, retryPhoto }: Input,
   signal: AbortSignal,
 ): Promise<Completion> {
   const list = providers(!!image);
@@ -113,6 +114,15 @@ export async function complete(
                 : "Estimate this meal.",
             },
             { type: "image_url", image_url: { url: image } },
+            ...(contextImage
+              ? [
+                  {
+                    type: "text",
+                    text: "Menu or order screenshot for context only.",
+                  },
+                  { type: "image_url", image_url: { url: contextImage } },
+                ]
+              : []),
           ]
         : text,
     },

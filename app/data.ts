@@ -10,6 +10,8 @@ export type Food = {
   f: number;
   grams?: number;
   originId?: string;
+  mealGroup?: string;
+  mealGroupName?: string;
   time?: string;
   thumb?: string;
   ingredients?: string;
@@ -644,6 +646,15 @@ export function preview(src: Source, old: Diary, us = false) {
     const food = {
       ...details(r),
       ...(originId ? { originId } : {}),
+      ...(typeof r.mealGroup === "string" && r.mealGroup.length <= 100
+        ? {
+            mealGroup: r.mealGroup,
+            mealGroupName:
+              typeof r.mealGroupName === "string"
+                ? r.mealGroupName.slice(0, 100)
+                : "Satu hidangan",
+          }
+        : {}),
       ...(typeof r.time === "string" && /^\d\d:\d\d$/.test(r.time)
         ? { time: r.time }
         : {}),
