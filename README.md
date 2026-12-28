@@ -66,7 +66,8 @@ Perhitungan mengadaptasi [model keseimbangan energi linear Hall dan Chow](https:
 
 - Label gizi memakai Tesseract.js di perangkat dengan bahasa Indonesia dan Inggris. Periksa takaran saji dan nilai kosong. Aset dan lisensi ada di public/ocr.
 - Barcode dicari di Open Food Facts. Periksa satuan dasar per 100 gram atau 100 ml.
-- Dikte memakai layanan suara browser bila tersedia. Pengguna bisa memeriksa transkrip sebelum mengirim.
+- **Foto** dan **Galeri** menawarkan Kamera dan Pilih dari galeri. Cek pratinjau, lalu ketuk **Pindai foto**. Porsi memperkecil gambar di perangkat dan mengirim JPEG saat pemindaian diminta. Browser yang kesulitan membuka HEIC/HEIF memuat [heic-to](https://github.com/hoppergee/heic-to) sesuai kebutuhan. Jika analisis gagal, ulangi tanpa memilih ulang foto. Thumbnail hanya tersimpan jika dipilih.
+- **Suara** memakai layanan dikte bahasa Indonesia dari browser. Tekan **Selesai** untuk menyunting hasil lalu **Hitung estimasi**. Porsi menyambung kembali setelah jeda, maksimal tiga kali berturut-turut tanpa suara. Dikte berhenti ketika formulir ditutup, halaman disembunyikan, atau setelah dua menit atau 800 karakter. Untuk browser yang tidak mendukungnya, pakai mikrofon keyboard di kolom deskripsi.
 - Foto, deskripsi, koreksi, analisis, dan AI Coach memakai satu rute server. Hanya pemilik dengan email terverifikasi yang cocok dengan `SCAN_EMAIL` dapat memakainya. Hasil menampilkan penyedia yang menjawab.
 - Impor JSON PlateLens memakai dateISO, totalCalories dan makro akhir. Profil, target, bahan jika ada, hidrasi dan aktivitas dipetakan tanpa menggandakan porsi. Foto sumber, pesan pribadi, informasi pembayaran dan akun tidak disalin. Periksa pratinjau sebelum impor.
 

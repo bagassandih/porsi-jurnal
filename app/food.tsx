@@ -5,7 +5,17 @@ import { NutrientFields, scaleNutrients } from "./nutrients";
 import { sum, n, fmt } from "./metrics";
 import { useState, useRef, useEffect } from "react";
 import { Food, meals, round } from "./data";
-import { Camera, Search, Mic } from "lucide-react";
+import {
+  Camera,
+  Search,
+  Mic,
+  ImagePlus,
+  ScanLine,
+  Square,
+  X,
+} from "lucide-react";
+import { photoCanvas, mealImage } from "./photo";
+import { speechEngine, startDictation, type MicState } from "./dictation";
 import { cloud } from "./cloud";
 
 export function Editor({
@@ -36,40 +46,46 @@ export function Editor({
   const voice = mode === "Suara",
     text = voice || mode === "Teks" || fallback;
   const [portion, slide] = useState(100),
-    [listening, listen] = useState(false),
+    [micState, setMic] = useState<MicState>("idle"),
+    [selectedPhoto, preview] = useState(""),
     [retain, remember] = useState(false);
-  const recorder = useRef<any>(null),
+  const listening = micState !== "idle";
+  const recorder = useRef<ReturnType<typeof startDictation>>(null),
+    camera = useRef<HTMLInputElement>(null),
+    gallery = useRef<HTMLInputElement>(null),
     thumb = useRef("");
-  useEffect(() => () => recorder.current?.abort(), []);
+  useEffect(() => {
+    if (!voice) return;
+    const stop = () => recorder.current?.cancel();
+    const visibility = () => {
+      if (document.hidden) stop();
+    };
+    window.addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("pagehide", stop);
+      document.removeEventListener("visibilitychange", visibility);
+      recorder.current?.cancel(true);
+    };
+  }, [voice]);
   function dictate() {
-    if (listening) {
-      recorder.current?.stop();
-      return;
-    }
-    const Speech =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-    if (!Speech) {
-      say(
-        "Browser ini belum mendukung pengenalan suara. Gunakan dikte keyboard atau ketik deskripsi.",
+    if (listening) return recorder.current?.stop();
+    const Speech = speechEngine();
+    if (!Speech)
+      return say(
+        "Browser ini belum mendukung dikte. Ketuk kolom deskripsi lalu gunakan mikrofon keyboard.",
       );
-      return;
-    }
-    const speech = new Speech();
-    speech.lang = "id-ID";
-    recorder.current = speech;
-    speech.onresult = (e: any) =>
-      describe(e.results[0][0].transcript.slice(0, 800));
-    speech.onend = () => listen(false);
-    speech.onerror = () =>
-      say("Suara belum terbaca. Periksa izin mikrofon atau ketik langsung.");
-    try {
-      speech.start();
-      listen(true);
-      say("");
-    } catch {
-      speech.onerror();
-    }
+    if (description.length >= 800)
+      return say("Deskripsi sudah mencapai 800 karakter.");
+    recorder.current = startDictation(
+      Speech,
+      description,
+      describe,
+      (status, info) => {
+        setMic(status);
+        say(info);
+      },
+    );
   }
   const [r, set] = useState(seed),
     [base, scale] = useState(seed),
@@ -149,12 +165,21 @@ export function Editor({
         },
         body: JSON.stringify({ ...payload, task: "items" }),
       });
-      const result = await res.json();
+      const result = await res.json().catch(() => null);
+      if (!result) {
+        if (photo) switchText(true);
+        return say(
+          res.status === 413
+            ? "Ukuran foto terlalu besar. Pilih foto yang lebih kecil."
+            : "Jawaban pemindai belum diterima. Coba lagi.",
+        );
+      }
       const item = result.foods?.[0] || result;
       if (!res.ok || item.error) {
         if (photo) switchText(true);
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
+      if ("image" in payload) switchText(false);
       setSource(aiSource(res));
       mark(true);
       correct("");
@@ -185,9 +210,13 @@ export function Editor({
       say(
         "Estimasi untuk seluruh hidangan. Cek porsi, minyak dan saus sebelum menyimpan.",
       );
-    } catch {
+    } catch (err) {
       if (photo) switchText(true);
-      say("Tidak bisa terhubung. Coba lagi atau isi manual.");
+      say(
+        err instanceof Error && err.name === "TimeoutError"
+          ? "Waktu tunggu AI habis. Coba lagi atau isi manual."
+          : "Tidak bisa terhubung. Coba lagi atau isi manual.",
+      );
     } finally {
       wait(false);
     }
@@ -196,15 +225,7 @@ export function Editor({
     wait(true);
     say("Memproses foto");
     try {
-      const img = await createImageBitmap(file);
-      const ratio = Math.min(1, 1200 / Math.max(img.width, img.height)),
-        canvas = document.createElement("canvas");
-      canvas.width = img.width * ratio;
-      canvas.height = img.height * ratio;
-      canvas
-        .getContext("2d")!
-        .drawImage(img, 0, 0, canvas.width, canvas.height);
-      img.close();
+      const canvas = await photoCanvas(file);
       if (mode === "Label") {
         say("Membaca label di perangkat ini");
         const { readLabel } = await import("./label");
@@ -224,6 +245,7 @@ export function Editor({
         barcode(value);
         await lookup(value);
       } else {
+        const jpeg = mealImage(canvas);
         const tiny = document.createElement("canvas");
         tiny.width = tiny.height = 112;
         const side = Math.min(canvas.width, canvas.height);
@@ -241,13 +263,28 @@ export function Editor({
             112,
           );
         thumb.current = tiny.toDataURL("image/webp", 0.52);
-        await estimate({ image: canvas.toDataURL("image/jpeg", 0.78) });
+        if (estimated) fill(seed);
+        preview(jpeg);
+        setSource("");
+        mark(false);
+        switchText(false);
+        correct("");
+        say("");
       }
     } catch {
-      say("Foto belum terbaca. Coba foto lebih jelas atau isi manual.");
+      say(
+        photo
+          ? "Foto tidak bisa dibuka. Pilih ulang dari galeri atau coba gambar JPG atau PNG."
+          : "Foto belum terbaca. Coba foto lebih jelas atau isi manual.",
+      );
     } finally {
       wait(false);
     }
+  }
+  function chooseFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (file && !busy) void scan(file);
   }
   const working = busy && (
     <Progress
@@ -331,7 +368,7 @@ export function Editor({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && !correction.trim() && r.name.trim())
+        if (!busy && !listening && !correction.trim() && r.name.trim())
           save({
             ...r,
             ...(retain && thumb.current ? { thumb: thumb.current } : {}),
@@ -370,15 +407,41 @@ export function Editor({
             Input manual tetap tersedia.
           </p>
         )}
+        {!photo && !busy && voice && msg && <p role="status">{msg}</p>}
         {text && ai && signedIn && (
           <>
             {voice && (
               <>
-                <button type="button" className="wide small" onClick={dictate}>
-                  {listening ? <Dots /> : <Mic />}
-                  {listening ? "Selesai mendengarkan" : "Mulai dikte"}
+                <button
+                  type="button"
+                  className={listening ? "wide small micActive" : "wide small"}
+                  onClick={dictate}
+                  disabled={micState === "stopping"}
+                  aria-pressed={listening}
+                >
+                  {listening ? (
+                    <Square size={16} fill="currentColor" />
+                  ) : (
+                    <Mic size={18} />
+                  )}
+                  {listening
+                    ? "Selesai"
+                    : description
+                      ? "Lanjutkan dikte"
+                      : "Mulai dikte"}
                 </button>
-                <small>Suara diproses oleh layanan dikte browser.</small>
+                <div className="micStatus" role="status">
+                  {listening && <Dots />}
+                  {
+                    {
+                      idle: "Suara diproses oleh layanan dikte browser.",
+                      starting: "Mengaktifkan mikrofon…",
+                      listening: "Mendengarkan… Tekan Selesai untuk mengedit.",
+                      resuming: "Menyambung kembali…",
+                      stopping: "Menyelesaikan dikte…",
+                    }[micState]
+                  }
+                </div>
               </>
             )}
             <label>
@@ -387,6 +450,7 @@ export function Editor({
                 rows={3}
                 maxLength={800}
                 placeholder="Nasi 1 centong, 2 telur ceplok, dan teh manis satu gelas"
+                readOnly={listening}
                 value={description}
                 onChange={(e) => describe(e.target.value)}
               />
@@ -398,7 +462,7 @@ export function Editor({
             <button
               className="primary"
               type="button"
-              disabled={busy || !description.trim()}
+              disabled={busy || listening || !description.trim()}
               onClick={() => estimate({ text: description.trim() })}
             >
               {busy ? "Sedang diproses…" : "Hitung estimasi"}
@@ -411,7 +475,7 @@ export function Editor({
           <>
             <p>
               {photo
-                ? "Foto bisa dikirim ke OpenRouter atau NVIDIA NIM untuk estimasi nutrisi."
+                ? "Cek foto sebelum memindai. Saat dipindai, foto dapat dikirim ke OpenRouter atau NVIDIA NIM."
                 : mode === "Label"
                   ? "Foto label diproses di browser. Model pembaca diunduh saat pertama dipakai."
                   : "Foto kode batang atau ketik nomornya untuk mencari di Open Food Facts."}
@@ -429,35 +493,71 @@ export function Editor({
             {mode === "Label" && (
               <p>Pastikan takaran saji dan nilai gizi terlihat utuh.</p>
             )}
-            <label className="upload">
-              <Camera />
-              Ambil atau pilih foto
+            <div className="photoChoices">
               <input
+                ref={camera}
                 hidden
                 type="file"
                 accept="image/*"
-                capture={mode === "Foto" ? "environment" : undefined}
-                disabled={busy}
-                onChange={(e) => {
-                  if (e.target.files?.[0]) scan(e.target.files[0]);
-                  e.target.value = "";
-                }}
+                capture="environment"
+                onChange={(e) => chooseFile(e.currentTarget)}
               />
-            </label>
+              <input
+                ref={gallery}
+                hidden
+                type="file"
+                accept="image/*,.heic,.heif"
+                onChange={(e) => chooseFile(e.currentTarget)}
+              />
+              <button type="button" onClick={() => camera.current?.click()}>
+                <Camera size={21} />
+                Kamera
+              </button>
+              <button type="button" onClick={() => gallery.current?.click()}>
+                <ImagePlus size={21} />
+                Pilih dari galeri
+              </button>
+            </div>
+            {photo && selectedPhoto && (
+              <>
+                <div className="photoPreview">
+                  <img src={selectedPhoto} alt="Pratinjau foto makanan" />
+                  <button
+                    className="close"
+                    type="button"
+                    aria-label="Lepas foto"
+                    onClick={() => {
+                      preview("");
+                      thumb.current = "";
+                      remember(false);
+                      if (!estimated) say("");
+                    }}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                {!estimated && (
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => estimate({ image: selectedPhoto })}
+                  >
+                    <ScanLine size={18} />
+                    {busy
+                      ? "Memindai…"
+                      : fallback
+                        ? "Coba pindai lagi"
+                        : "Pindai foto"}
+                  </button>
+                )}
+              </>
+            )}
           </>
         )}
         {revise}
         {!busy && source && <small>Estimasi dari {source}</small>}
-        {!busy && msg && <p role="status">{msg}</p>}
-        {photo && thumb.current && (
-          <img
-            width="86"
-            height="86"
-            style={{ borderRadius: 15 }}
-            src={thumb.current}
-            alt="Foto yang dipilih"
-          />
-        )}
+        {!busy && !voice && msg && <p role="status">{msg}</p>}
         {raw && (
           <details>
             <summary>Hasil baca label</summary>
@@ -602,7 +702,10 @@ export function Editor({
             Ubah gram untuk menyesuaikan kalori dan makro secara proporsional.
           </p>
         )}
-        <button disabled={busy || !!correction.trim()} className="primary">
+        <button
+          disabled={busy || listening || !!correction.trim()}
+          className="primary"
+        >
           Simpan makanan
         </button>
         {remove && (
