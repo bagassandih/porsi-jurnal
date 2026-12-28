@@ -197,7 +197,10 @@ export function Editor({
       }
       const item = result.foods?.[0] || result;
       if (!res.ok || item.error) {
-        if (photo) switchText(true);
+        if (photo) {
+          switchText(true);
+          if (photoHint.trim()) describe(photoHint.trim());
+        }
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
       if ("image" in payload) switchText(false);
@@ -447,7 +450,7 @@ export function Editor({
             {photo && selectedPhoto && (
               <div className="chips">
                 {[
-                  "Ada bihun di bawah nasi",
+                  "Ada makanan tertutup",
                   "Berminyak / warung",
                   "Porsi penuh",
                 ].map((h) => (

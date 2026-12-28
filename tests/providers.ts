@@ -384,6 +384,16 @@ test("Gallery can recover from router throttling and an unavailable Super VL via
     assert.equal(c.body.messages[1].content[1].image_url.url, jpeg);
   }
 });
+test("Reviewed gallery scans never replace failed vision with fixed CLIP portions", async (t) => {
+  const calls = setup(t, () => new Response("", { status: 503 }));
+  const res = await request({ task: "items", image: jpeg, review: true });
+  assert.equal(res.status, 503);
+  const body = await res.json();
+  assert.match(body.error, /deskripsi makanan/);
+  assert.equal(body.foods, undefined);
+  assert.ok(calls.length > 0);
+  assert.equal(res.headers.get("X-Porsi-Provider"), null);
+});
 test("Image fallback respects NIM access, moderation, quota and model overrides", async (t) => {
   let status = 429;
   const calls = setup(t, () => new Response("", { status }));

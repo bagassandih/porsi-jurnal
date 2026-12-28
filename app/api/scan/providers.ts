@@ -39,6 +39,7 @@ export function providers(photo = false) {
 }
 
 type Input = {
+  stage?: "perception" | "estimation";
   retryPhoto?: boolean;
   prompt: string;
   text: string;
@@ -81,7 +82,7 @@ function cooldown(res: Response, status: number) {
 }
 
 export async function complete(
-  { prompt, text, image, contextImage, multi, retryPhoto }: Input,
+  { prompt, text, image, contextImage, multi, retryPhoto, stage }: Input,
   signal: AbortSignal,
 ): Promise<Completion> {
   const list = providers(!!image);
@@ -130,13 +131,17 @@ export async function complete(
   // Keep the entire chain below the client's 55s timeout, including body reads.
   // Leave room to classify the photo on this server during an outage.
   const gallery = image && multi;
-  const budget = AbortSignal.timeout(gallery ? 12000 : 47000);
+  const budget = AbortSignal.timeout(
+    stage === "perception" ? 25000 : stage === "estimation" ? 18000 : gallery ? 12000 : 47000,
+  );
   for (const [index, provider] of list.entries()) {
     const router = provider.name === openRouter.name;
     const canSwitch = index + 1 < list.length;
     if (signal.aborted || budget.aborted) return { status: 504 };
     const timeout = AbortSignal.timeout(
-      gallery ? 6000 : canSwitch ? 15000 : 45000,
+      stage === "perception" ? (canSwitch ? 10000 : 15000)
+        : stage === "estimation" ? (canSwitch ? 7000 : 12000)
+        : gallery ? 6000 : canSwitch ? 15000 : 45000,
     );
     let received = false;
     try {

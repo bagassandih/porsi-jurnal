@@ -17,9 +17,10 @@ export async function reviewPhoto(
       contextImage,
       text,
       multi: true,
+      stage: "perception",
       prompt: perceptionPrompt,
     },
-    AbortSignal.any([signal, AbortSignal.timeout(18000)]),
+    AbortSignal.any([signal, AbortSignal.timeout(26000)]),
   );
   if ("status" in perception) return perception;
   const info = cleanReviewInfo(perception.parsed);
@@ -29,9 +30,10 @@ export async function reviewPhoto(
     {
       text: JSON.stringify({ perception: info, userDescription: text }),
       multi: true,
+      stage: "estimation",
       prompt: estimationPrompt,
     },
-    AbortSignal.any([signal, AbortSignal.timeout(22000)]),
+    AbortSignal.any([signal, AbortSignal.timeout(19000)]),
   );
   if ("status" in estimation) return estimation;
   const foods = Array.isArray(estimation.parsed.foods)

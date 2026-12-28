@@ -98,6 +98,7 @@ export async function POST(req: Request) {
     if (
       image &&
       multi &&
+      body.review !== true &&
       "status" in result &&
       !req.signal.aborted &&
       ([402, 408, 429].includes(result.status) || result.status >= 500)
@@ -118,6 +119,11 @@ export async function POST(req: Request) {
     }
     if ("status" in result) {
       const { status } = result;
+      if (image && body.review === true && [402, 408, 429, 502, 503, 504].includes(status))
+        return problem(
+          "Analisis foto belum berhasil. Coba pindai lagi atau gunakan deskripsi makanan. Foto tetap tersimpan di formulir.",
+          status === 402 ? 429 : status,
+        );
       if (status === 429 || status === 402)
         return problem("Kuota AI sedang terbatas. Coba lagi nanti.", 429);
       if (status === 403)
