@@ -117,6 +117,8 @@ Buka **Coach** di tengah navigasi utama. Ringkasan otomatis dihitung di perangka
 
 ### Review foto dan evaluasi
 
+Jika `GEMINI_API_KEY` tersedia di server, scan foto mencoba Gemini terlebih dahulu dan beralih ke OpenRouter atau NVIDIA saat layanan gagal. `GEMINI_MODEL` opsional, dengan default `gemini-3.5-flash-lite`. Tambahkan key sebagai variabel Sensitive di Vercel dan deploy ulang. Periksa kuota serta ketentuan penggunaan data Google sebelum mengaktifkan. Pada Free Tier, Google menyatakan konten dapat digunakan untuk peningkatan produk.
+
 Foto fisik dapat disertai satu screenshot menu sebagai konteks. Porsi menjalankan pengamatan lalu estimasi nutrisi. Lapisan yang tertutup tetap ditandai sebagai belum pasti. Pengamatan minyak dari foto bersifat perkiraan. Periksa jumlah minyak yang sudah masuk hidangan sebelum menambahkannya lagi.
 
 Draf menyediakan koreksi cepat dan pilihan berat total isi kotak. Pilihan berat adalah asumsi yang dipilih pengguna. Minuman dipisahkan dari berat makanan. Item yang disimpan bersama dikelompokkan di jurnal. Menghapus satu item dari draf mengeluarkannya dari total.

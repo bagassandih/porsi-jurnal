@@ -119,7 +119,11 @@ export async function POST(req: Request) {
     }
     if ("status" in result) {
       const { status } = result;
-      if (image && body.review === true && [402, 408, 429, 502, 503, 504].includes(status))
+      if (
+        image &&
+        body.review === true &&
+        [402, 408, 429, 502, 503, 504].includes(status)
+      )
         return problem(
           "Analisis foto belum berhasil. Coba pindai lagi atau gunakan deskripsi makanan. Foto tetap tersimpan di formulir.",
           status === 402 ? 429 : status,
@@ -166,7 +170,13 @@ export async function POST(req: Request) {
       Response.json(data, {
         headers: {
           "X-Porsi-Provider": provider,
-          ...(preferred !== provider ? { "X-Porsi-Fallback": "1" } : {}),
+          ...((image &&
+          body.review === true &&
+          process.env.GEMINI_API_KEY?.trim()
+            ? "Gemini"
+            : preferred) !== provider
+            ? { "X-Porsi-Fallback": "1" }
+            : {}),
           "Cache-Control": "no-store",
         },
       });
@@ -190,9 +200,15 @@ export async function POST(req: Request) {
             ? {
                 review: cleanReviewInfo({
                   range: {
-                    low: Math.round(reply.foods.reduce((n, f) => n + f.kcal, 0) * 0.75),
-                    mid: Math.round(reply.foods.reduce((n, f) => n + f.kcal, 0)),
-                    high: Math.round(reply.foods.reduce((n, f) => n + f.kcal, 0) * 1.3),
+                    low: Math.round(
+                      reply.foods.reduce((n, f) => n + f.kcal, 0) * 0.75,
+                    ),
+                    mid: Math.round(
+                      reply.foods.reduce((n, f) => n + f.kcal, 0),
+                    ),
+                    high: Math.round(
+                      reply.foods.reduce((n, f) => n + f.kcal, 0) * 1.3,
+                    ),
                   },
                   uncertain: [
                     "Lapisan tertutup dan jumlah minyak belum diketahui",

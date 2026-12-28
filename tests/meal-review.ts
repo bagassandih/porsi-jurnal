@@ -7,6 +7,7 @@ import {
   estimationPrompt,
 } from "../app/meal-review";
 import { reviewPhoto } from "../app/api/scan/photo-review";
+import { geminiComplete } from "../app/api/scan/gemini";
 
 // Synthetic contract cases. These do not measure visual recognition accuracy.
 for (const container of ["styrofoam", "mangkuk", "mika", "gelas"])
@@ -92,4 +93,76 @@ test("Photo review separates perception from nutrition and uses menu image as co
   const review = result.parsed.review as any;
   assert.equal(review.range.mid, 260);
   assert.deepEqual(review.uncertain, ["lapisan bawah"]);
+});
+
+test("Gemini photo review sends inline images and completes both stages", async (t) => {
+  const prior = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test";
+  t.after(() => {
+    if (prior === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prior;
+  });
+  const calls: any[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.match(url, /generativelanguage.googleapis.com/);
+    const body = JSON.parse(String(init.body));
+    calls.push(body);
+    const value =
+      calls.length === 1
+        ? {
+            container: "mika",
+            fill: "penuh",
+            visible: ["nasi"],
+            uncertain: [],
+            oil: "mungkin",
+          }
+        : {
+            foods: [{ name: "Nasi", grams: 100, kcal: 130, p: 2, c: 28, f: 1 }],
+            review: { range: { low: 100, mid: 130, high: 160 } },
+          };
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }],
+    });
+  });
+  const result = await reviewPhoto(
+    "data:image/jpeg;base64,PHOTO",
+    "data:image/jpeg;base64,MENU",
+    "",
+    new AbortController().signal,
+  );
+  assert.ok("parsed" in result);
+  assert.equal(result.provider, "Gemini");
+  assert.equal(calls.length, 2);
+  assert.deepEqual(
+    calls[0].contents[0].parts
+      .filter((p: any) => p.inlineData)
+      .map((p: any) => p.inlineData.data),
+    ["PHOTO", "MENU"],
+  );
+  assert.equal(
+    calls[1].contents[0].parts.filter((p: any) => p.inlineData).length,
+    0,
+  );
+  assert.equal(calls[0].generationConfig.responseMimeType, "application/json");
+});
+
+test("Gemini returns a failure for an unavailable model", async (t) => {
+  const prior = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test";
+  t.after(() => {
+    if (prior === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prior;
+  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("", { status: 404 }),
+  );
+  assert.deepEqual(
+    await geminiComplete(
+      { prompt: "test", text: "" },
+      new AbortController().signal,
+    ),
+    { status: 503 },
+  );
 });

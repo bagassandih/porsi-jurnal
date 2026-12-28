@@ -4,6 +4,38 @@ import {
   estimationPrompt,
 } from "../../meal-review";
 import { complete } from "./providers";
+import { geminiComplete } from "./gemini";
+
+type PhotoInput = {
+  image?: string;
+  contextImage?: string;
+  text: string;
+  prompt: string;
+  multi: boolean;
+  stage: "perception" | "estimation";
+};
+async function photoComplete(
+  input: PhotoInput,
+  signal: AbortSignal,
+  useGemini: boolean,
+) {
+  const budget = AbortSignal.any([
+    signal,
+    AbortSignal.timeout(input.stage === "perception" ? 30000 : 18000),
+  ]);
+  if (useGemini && process.env.GEMINI_API_KEY?.trim()) {
+    const result = await geminiComplete(
+      input,
+      AbortSignal.any([
+        budget,
+        AbortSignal.timeout(input.stage === "perception" ? 14000 : 7000),
+      ]),
+    );
+    if (!("status" in result) || result.status === 403 || budget.aborted)
+      return result;
+  }
+  return complete(input, budget);
+}
 
 export async function reviewPhoto(
   image: string,
@@ -11,7 +43,7 @@ export async function reviewPhoto(
   text: string,
   signal: AbortSignal,
 ) {
-  const perception = await complete(
+  const perception = await photoComplete(
     {
       image,
       contextImage,
@@ -21,12 +53,13 @@ export async function reviewPhoto(
       prompt: perceptionPrompt,
     },
     AbortSignal.any([signal, AbortSignal.timeout(31000)]),
+    true,
   );
   if ("status" in perception) return perception;
   const info = cleanReviewInfo(perception.parsed);
   if (!info.visible.length && !info.uncertain.length)
     return { status: 422 } as const;
-  const estimation = await complete(
+  const estimation = await photoComplete(
     {
       text: JSON.stringify({ perception: info, userDescription: text }),
       multi: true,
@@ -34,6 +67,7 @@ export async function reviewPhoto(
       prompt: estimationPrompt,
     },
     AbortSignal.any([signal, AbortSignal.timeout(19000)]),
+    perception.provider === "Gemini",
   );
   if ("status" in estimation) return estimation;
   const foods = Array.isArray(estimation.parsed.foods)
