@@ -25,13 +25,18 @@ export function promptFor(mode: ReplyMode) {
     return `${base}
 ${coach}
 Read-only conversation. Return only {"advice":"your answer"}. Give estimates, suggestions and meal ideas in prose. Any draft or previous logging instruction is context only. Never create, change, repeat or claim to prepare a draft. If the user wants to log something but intent is unclear, explain they can start with "Catat".`;
-  const schema = `Schema: {"advice":"short reply","foods":[{"name":"nama makanan","grams":100,"kcal":130,"p":2.7,"c":28,"f":0.3,"ingredients":"bahan","nutrients":{"fiber":0.4,"sugar":0.1,"sodium":2}}],"workouts":[{"activity":"Lari","minutes":30,"intensity":1}]}.
+  const schema = `Schema: {"advice":"short reply","mealName":"short name for the combined dish when applicable","foods":[{"name":"nama makanan","grams":100,"kcal":130,"p":2.7,"c":28,"f":0.3,"ingredients":"bahan","nutrients":{"fiber":0.4,"sugar":0.1,"sodium":2}}],"workouts":[{"activity":"Lari","minutes":30,"intensity":1}]}.
 All numbers are totals per item, p protein c carbohydrate f fat in grams. Optional nutrients in grams for fiber, sugar, saturated_fat and mg for sodium, cholesterol, potassium, calcium, caffeine. Omit unknowns. Split separate foods and drinks, never duplicate meal total or ingredients. Describe Indonesian portions, account for cooking and oil already used. Never assume a fixed 200 g portion or add oil twice. Use the stated weight, container size, fullness and layers when provided. A full takeaway box of rice with thick toppings and a layer of vermicelli can be substantially larger than 200 g. Estimate each visible layer separately when described, and include cooking oil in the main dish if appropriate. Do not invent a precise weight from a photo. Treat unspecified portions as estimates. For mixed meals keep one main dish and separate clearly distinct sides and drinks. Check kcal against 4*p + 4*c + 9*f approximately. Up to 8 items. Return full updated draft on correction. Use [] if none.`;
   const task =
     mode === "draft"
       ? `${coach} Prepare a draft only for the explicit request in the latest message. Preserve unrelated items in the current draft. Do not include examples or past entries. If uncertain, ask for clarification with both arrays empty. For exercise logs include workouts with activity in Jalan kaki, Lari, Sepeda, Angkat beban, Tinju, Renang, Kardio, Bulu tangkis or custom Indonesian name, minutes and intensity index 0 light 1 moderate 2 hard. Include burned only if explicitly specified as active kcal by user. Optional time HH:MM and meal (Sarapan, Makan siang, Makan malam, Camilan) for food. Ask if unclear. Only prepare drafts for the selected date.`
       : `Estimate the foods described or shown. The workouts array must be empty. If unidentifiable, return empty arrays.`;
-  return [base, schema, task].join("\n");
+  return [
+    base,
+    schema,
+    "Set mealName only when all food items are components of one dish. Omit it for independent dishes or drinks.",
+    task,
+  ].join("\n");
 }
 const positive = (v: unknown, max = 100000) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
@@ -97,5 +102,9 @@ export function cleanReply(obj: any, mode: ReplyMode) {
             : [],
         )
       : [];
-  return { foods, workouts, advice };
+  const mealName =
+    typeof obj.mealName === "string"
+      ? obj.mealName.trim().replace(/\s+/g, " ").slice(0, 100)
+      : "";
+  return { foods, workouts, advice, ...(mealName ? { mealName } : {}) };
 }

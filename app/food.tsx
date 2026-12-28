@@ -1,4 +1,6 @@
 import { recordFeedback, feedbackFile, clearFeedback } from "./review-feedback";
+import { groupDraftFoods, emptyComponent } from "./meal-group";
+import { MealGrouping } from "./meal-group-ui";
 import {
   adjustedRange,
   checkCookedNoodles,
@@ -46,6 +48,8 @@ export function Editor({
 }) {
   const photo = ["Foto", "Galeri"].includes(mode);
   const [batch, split] = useState<Food[]>([]),
+    [groupTogether, setGroupTogether] = useState(true),
+    [groupName, setGroupName] = useState(""),
     [correction, correct] = useState(""),
     [estimated, mark] = useState(false);
   const [raw, read] = useState(""),
@@ -210,6 +214,10 @@ export function Editor({
       }
       if ("image" in payload) switchText(false);
       setReview(result.review ? cleanReviewInfo(result.review) : null);
+      if (!correction.trim()) {
+        setGroupName(result.review?.mealName || result.mealName || "");
+        setGroupTogether(Boolean(result.review || result.mealName));
+      }
       setExamplePortion(
         ["CLIP", "Contoh kotak"].includes(
           res.headers.get("X-Porsi-Provider") || "",
@@ -400,18 +408,14 @@ export function Editor({
                 reason,
               );
             multi(
-              batch.map((f, i) => ({
-                ...f,
-                ...(batch.length > 1
-                  ? {
-                      mealGroup: group,
-                      mealGroupName: review?.mealName || "Satu hidangan",
-                    }
-                  : {}),
-                ...(i === 0 && retain && thumb.current
-                  ? { thumb: thumb.current }
-                  : {}),
-              })),
+              groupDraftFoods(batch, groupTogether, groupName, group).map(
+                (f, i) => ({
+                  ...f,
+                  ...(i === 0 && retain && thumb.current
+                    ? { thumb: thumb.current }
+                    : {}),
+                }),
+              ),
             );
           }
         }}
@@ -501,7 +505,24 @@ export function Editor({
           </p>
         )}
         <fieldset disabled={busy}>
+          {batch.length > 1 && (
+            <MealGrouping
+              enabled={groupTogether}
+              change={setGroupTogether}
+              name={groupName}
+              rename={setGroupName}
+            />
+          )}
           <FoodDrafts foods={batch} change={split} />
+          {batch.length < 8 && (
+            <button
+              type="button"
+              className="small wide"
+              onClick={() => split([...batch, emptyComponent(batch[0])])}
+            >
+              + Tambah komponen
+            </button>
+          )}
           {revise}
         </fieldset>
         {!busy && source && <small>Estimasi dari {source}</small>}
@@ -1047,6 +1068,25 @@ export function Editor({
         >
           Simpan makanan
         </button>
+        {mode !== "Edit" && (
+          <button
+            type="button"
+            className="small wide"
+            disabled={busy || listening}
+            onClick={() => {
+              if (!r.name.trim() || !Number.isFinite(r.kcal) || r.kcal < 0) {
+                say("Isi nama dan kalori komponen pertama dulu.");
+                return;
+              }
+              setGroupName(r.name.trim());
+              setGroupTogether(true);
+              split([{ ...r, name: r.name.trim() }, emptyComponent(r)]);
+              say("");
+            }}
+          >
+            + Tambah komponen ke hidangan
+          </button>
+        )}
         {remove && (
           <button
             type="button"

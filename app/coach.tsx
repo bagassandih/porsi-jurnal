@@ -32,6 +32,8 @@ import {
   WorkoutFields,
 } from "./activity";
 import { NutrientFields, scaleNutrients } from "./nutrients";
+import { groupDraftFoods } from "./meal-group";
+import { MealGrouping } from "./meal-group-ui";
 type Draft = { foods: Food[]; workouts: Workout[] };
 type Chat = { question: string; answer: string; source: string };
 export function compact(foods: Food[]) {
@@ -226,6 +228,8 @@ export function Coach({
   visit: () => void;
 }) {
   const [chat, append] = useState<Chat[]>([]),
+    [groupTogether, setGroupTogether] = useState(false),
+    [groupName, setGroupName] = useState(""),
     [message, type] = useState(""),
     [extra, share] = useState(false),
     [questionInFlight, wait] = useState(""),
@@ -463,13 +467,23 @@ export function Coach({
                   return;
                 const saved = await save({
                   ...data,
-                  foods: [...data.foods, ...foods],
+                  foods: [
+                    ...data.foods,
+                    ...groupDraftFoods(
+                      foods,
+                      groupTogether,
+                      groupName,
+                      crypto.randomUUID(),
+                    ),
+                  ],
                   workouts: [
                     ...(data.workouts || []),
                     ...workouts.map((w) => finalWorkout(w, data)),
                   ],
                 });
                 if (saved) {
+                  setGroupTogether(false);
+                  setGroupName("");
                   set({ foods: [], workouts: [] });
                   type("");
                   warn("");
@@ -483,6 +497,14 @@ export function Coach({
                 Pertanyaan biasa tidak mengubah draf.
               </p>
               <fieldset disabled={busy || saving}>
+                {foods.length > 1 && (
+                  <MealGrouping
+                    enabled={groupTogether}
+                    change={setGroupTogether}
+                    name={groupName}
+                    rename={setGroupName}
+                  />
+                )}
                 <FoodDrafts
                   foods={foods}
                   change={(items) => set({ ...draft, foods: items })}
