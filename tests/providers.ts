@@ -463,3 +463,26 @@ test("Photo routing respects an explicit OpenRouter model", async (t) => {
   assert.equal((await request({ image: jpeg })).status, 200);
   assert.equal(calls[0].body.model, "custom/vision");
 });
+
+test("A deliberate photo retry uses only a server-selected free endpoint", async (t) => {
+  const calls = setup(t, () => ok({ foods: [food] }));
+  const input = {
+    task: "items",
+    image: jpeg,
+    retryPhoto: true,
+    model: "other/model",
+  };
+  assert.equal((await request(input)).status, 200);
+  assert.equal(calls[0].body.model, "particle-ai/particle-1:free");
+  await request({ text: "Nasi", retryPhoto: true });
+  assert.equal(calls[1].body.model, "google/gemma-4-26b-a4b-it:free");
+  process.env.OPENROUTER_MODEL = "custom/vision";
+  await request(input);
+  assert.equal(calls[2].body.model, "custom/vision");
+});
+test("Photo outages explain that the selected image can be reused", async (t) => {
+  setup(t, () => new Response("", { status: 503 }));
+  const result = await request({ image: jpeg, task: "items" });
+  assert.equal(result.status, 503);
+  assert.match((await result.json()).error, /Foto masih ada/);
+});

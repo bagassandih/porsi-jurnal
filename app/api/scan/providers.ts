@@ -38,7 +38,13 @@ export function providers(photo = false) {
   ];
 }
 
-type Input = { prompt: string; text: string; image?: string; multi: boolean };
+type Input = {
+  retryPhoto?: boolean;
+  prompt: string;
+  text: string;
+  image?: string;
+  multi: boolean;
+};
 type Completion =
   { parsed: Record<string, unknown>; provider: string } | { status: number };
 
@@ -74,10 +80,19 @@ function cooldown(res: Response, status: number) {
 }
 
 export async function complete(
-  { prompt, text, image, multi }: Input,
+  { prompt, text, image, multi, retryPhoto }: Input,
   signal: AbortSignal,
 ): Promise<Completion> {
   const list = providers(!!image);
+  // A deliberate retry can target a free vision endpoint directly.
+  // Never allow client-supplied model IDs or change an explicit override.
+  if (
+    image &&
+    retryPhoto &&
+    list[0]?.name === openRouter.name &&
+    !process.env.OPENROUTER_MODEL?.trim()
+  )
+    list[0].model = "particle-ai/particle-1:free";
   if (list.length > 1 && Date.now() < retryAfter) list.shift();
   // Keep photos on vision models, even during a Super VL outage.
   const backup = list.at(-1);

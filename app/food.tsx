@@ -163,7 +163,11 @@ export function Editor({
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({ ...payload, task: "items" }),
+        body: JSON.stringify({
+          ...payload,
+          task: "items",
+          ...("image" in payload && fallback ? { retryPhoto: true } : {}),
+        }),
       });
       const result = await res.json().catch(() => null);
       if (!result) {
@@ -408,67 +412,6 @@ export function Editor({
           </p>
         )}
         {!photo && !busy && voice && msg && <p role="status">{msg}</p>}
-        {text && ai && signedIn && (
-          <>
-            {voice && (
-              <>
-                <button
-                  type="button"
-                  className={listening ? "wide small micActive" : "wide small"}
-                  onClick={dictate}
-                  disabled={micState === "stopping"}
-                  aria-pressed={listening}
-                >
-                  {listening ? (
-                    <Square size={16} fill="currentColor" />
-                  ) : (
-                    <Mic size={18} />
-                  )}
-                  {listening
-                    ? "Selesai"
-                    : description
-                      ? "Lanjutkan dikte"
-                      : "Mulai dikte"}
-                </button>
-                <div className="micStatus" role="status">
-                  {listening && <Dots />}
-                  {
-                    {
-                      idle: "Suara diproses oleh layanan dikte browser.",
-                      starting: "Mengaktifkan mikrofon…",
-                      listening: "Mendengarkan… Tekan Selesai untuk mengedit.",
-                      resuming: "Menyambung kembali…",
-                      stopping: "Menyelesaikan dikte…",
-                    }[micState]
-                  }
-                </div>
-              </>
-            )}
-            <label>
-              Deskripsi dan porsi
-              <textarea
-                rows={3}
-                maxLength={800}
-                placeholder="Nasi 1 centong, 2 telur ceplok, dan teh manis satu gelas"
-                readOnly={listening}
-                value={description}
-                onChange={(e) => describe(e.target.value)}
-              />
-            </label>
-            <p>
-              Deskripsi bisa dikirim ke OpenRouter atau NVIDIA NIM. Hasilnya
-              bisa kamu edit.
-            </p>
-            <button
-              className="primary"
-              type="button"
-              disabled={busy || listening || !description.trim()}
-              onClick={() => estimate({ text: description.trim() })}
-            >
-              {busy ? "Sedang diproses…" : "Hitung estimasi"}
-            </button>
-          </>
-        )}
         {(mode === "Barcode" ||
           mode === "Label" ||
           (photo && ai && signedIn)) && (
@@ -558,6 +501,67 @@ export function Editor({
         {revise}
         {!busy && source && <small>Estimasi dari {source}</small>}
         {!busy && !voice && msg && <p role="status">{msg}</p>}
+        {text && ai && signedIn && (
+          <>
+            {voice && (
+              <>
+                <button
+                  type="button"
+                  className={listening ? "wide small micActive" : "wide small"}
+                  onClick={dictate}
+                  disabled={micState === "stopping"}
+                  aria-pressed={listening}
+                >
+                  {listening ? (
+                    <Square size={16} fill="currentColor" />
+                  ) : (
+                    <Mic size={18} />
+                  )}
+                  {listening
+                    ? "Selesai"
+                    : description
+                      ? "Lanjutkan dikte"
+                      : "Mulai dikte"}
+                </button>
+                <div className="micStatus" role="status">
+                  {listening && <Dots />}
+                  {
+                    {
+                      idle: "Suara diproses oleh layanan dikte browser.",
+                      starting: "Mengaktifkan mikrofon…",
+                      listening: "Mendengarkan… Tekan Selesai untuk mengedit.",
+                      resuming: "Menyambung kembali…",
+                      stopping: "Menyelesaikan dikte…",
+                    }[micState]
+                  }
+                </div>
+              </>
+            )}
+            <label>
+              Deskripsi dan porsi
+              <textarea
+                rows={3}
+                maxLength={800}
+                placeholder="Nasi 1 centong, 2 telur ceplok, dan teh manis satu gelas"
+                readOnly={listening}
+                value={description}
+                onChange={(e) => describe(e.target.value)}
+              />
+            </label>
+            <p>
+              Deskripsi bisa dikirim ke OpenRouter atau NVIDIA NIM. Hasilnya
+              bisa kamu edit.
+            </p>
+            <button
+              className="primary"
+              type="button"
+              disabled={busy || listening || !description.trim()}
+              onClick={() => estimate({ text: description.trim() })}
+            >
+              {busy ? "Sedang diproses…" : "Hitung estimasi"}
+            </button>
+          </>
+        )}
         {raw && (
           <details>
             <summary>Hasil baca label</summary>
