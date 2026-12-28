@@ -15,12 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { photoCanvas, mealImage } from "./photo";
-import { speechEngine, startDictation } from "./dictation";
-import {
-  preferLocal,
-  startLocalDictation,
-  type LocalState,
-} from "./local-dictation";
+import { speechEngine, startDictation, type MicState } from "./dictation";
 import { cloud } from "./cloud";
 
 export function Editor({
@@ -51,13 +46,7 @@ export function Editor({
   const voice = mode === "Suara",
     text = voice || mode === "Teks" || fallback;
   const [portion, slide] = useState(100),
-    [micState, setMic] = useState<LocalState>("idle"),
-    [local, setLocal] = useState(
-      () =>
-        voice &&
-        (preferLocal() || (typeof window !== "undefined" && !speechEngine())),
-    ),
-    [downloaded, setDownloaded] = useState(""),
+    [micState, setMic] = useState<MicState>("idle"),
     [selectedPhoto, preview] = useState(""),
     [retain, remember] = useState(false);
   const listening = micState !== "idle";
@@ -79,25 +68,24 @@ export function Editor({
       recorder.current?.cancel(true);
     };
   }, [voice]);
-  const processing = micState === "loading" || micState === "transcribing";
   function dictate() {
-    if (local && (processing || micState === "starting"))
-      return recorder.current?.cancel();
     if (listening) return recorder.current?.stop();
+    const Speech = speechEngine();
+    if (!Speech)
+      return say(
+        "Browser ini belum mendukung dikte. Ketuk kolom deskripsi lalu gunakan mikrofon keyboard.",
+      );
     if (description.length >= 800)
       return say("Deskripsi sudah mencapai 800 karakter.");
-    const update = (status: LocalState, info: string) => {
-      setMic(status);
-      setDownloaded(status === "loading" ? info : "");
-      say(status === "idle" ? info : "");
-    };
-    const Speech = speechEngine();
-    if (local || !Speech) {
-      setLocal(true);
-      recorder.current = startLocalDictation(description, describe, update);
-    } else {
-      recorder.current = startDictation(Speech, description, describe, update);
-    }
+    recorder.current = startDictation(
+      Speech,
+      description,
+      describe,
+      (status, info) => {
+        setMic(status);
+        say(info);
+      },
+    );
   }
   const [r, set] = useState(seed),
     [base, scale] = useState(seed),
@@ -529,46 +517,24 @@ export function Editor({
                   ) : (
                     <Mic size={18} />
                   )}
-                  {local && (processing || micState === "starting")
-                    ? "Batalkan"
-                    : listening
-                      ? "Selesai"
-                      : description
-                        ? "Lanjutkan dikte"
-                        : "Mulai dikte"}
+                  {listening
+                    ? "Selesai"
+                    : description
+                      ? "Lanjutkan dikte"
+                      : "Mulai dikte"}
                 </button>
                 <div className="micStatus" role="status">
                   {listening && <Dots />}
                   {
                     {
-                      idle: local
-                        ? "Dikte lokal · Audio tetap di perangkat. Unduhan awal sekitar 100 MB setelah merekam."
-                        : "Suara diproses oleh layanan dikte browser.",
-                      loading: "Memuat model dikte lokal… " + downloaded,
-                      transcribing: "Mengubah suara jadi teks di perangkat…",
+                      idle: "Suara diproses oleh layanan dikte browser.",
                       starting: "Mengaktifkan mikrofon…",
-                      listening: local
-                        ? "Merekam hingga 2 menit. Tekan Selesai untuk mengubah suara jadi teks."
-                        : "Mendengarkan… Tekan Selesai untuk mengedit.",
+                      listening: "Mendengarkan… Tekan Selesai untuk mengedit.",
                       resuming: "Menyambung kembali…",
                       stopping: "Menyelesaikan dikte…",
                     }[micState]
                   }
                 </div>
-                {!listening &&
-                  typeof window !== "undefined" &&
-                  speechEngine() && (
-                    <button
-                      type="button"
-                      className="small wide"
-                      onClick={() => {
-                        setLocal(!local);
-                        say("");
-                      }}
-                    >
-                      {local ? "Pakai dikte browser" : "Pakai dikte lokal"}
-                    </button>
-                  )}
               </>
             )}
             <label>

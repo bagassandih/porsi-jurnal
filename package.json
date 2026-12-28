@@ -5,13 +5,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/*.ts",
-    "predev": "node scripts/voice-assets.mjs",
-    "prebuild": "node scripts/voice-assets.mjs"
+    "test": "tsx --test tests/*.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
-    "@huggingface/transformers": "3.8.1",
     "@supabase/supabase-js": "^2.120.1",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/ind": "1.0.0",
