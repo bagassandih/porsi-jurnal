@@ -38,3 +38,35 @@ test("Illustrative range and optional oil are calculated independently", () => {
     f: 13.5,
   });
 });
+
+import { scaleBox } from "../app/estimate-review";
+import { describedBox } from "../app/api/scan/described-box";
+import type { Food } from "../app/data";
+
+test("A described full mixed box uses separate layers and editable portions", () => {
+  const items = describedBox("Nasi bihun dan ayam orak arik satu kotak penuh");
+  assert.ok(items);
+  assert.equal(
+    items.reduce((sum, f) => sum + f.grams, 0),
+    450,
+  );
+  assert.equal(
+    items.reduce((sum, f) => sum + f.kcal, 0),
+    689,
+  );
+  assert.equal(describedBox("Nasi bihun ayam 200 gram"), null);
+  assert.equal(describedBox("Nasi ayam"), null);
+});
+
+test("Box scaling preserves drinks and added oil", () => {
+  const foods = [
+    { name: "Nasi", grams: 200, kcal: 260, p: 5, c: 56, f: 1 },
+    { name: "Bihun", grams: 100, kcal: 109, p: 1, c: 25, f: 0 },
+    { name: "Jeruk panas", grams: 200, kcal: 80, p: 1, c: 20, f: 0 },
+    { name: "Minyak tambahan", grams: 13.5, kcal: 122, p: 0, c: 0, f: 13.5 },
+  ] as Food[];
+  const result = scaleBox(foods, 450);
+  assert.equal(result[0].grams, 300);
+  assert.equal(result[1].grams, 150);
+  assert.deepEqual(result.slice(2), foods.slice(2));
+});

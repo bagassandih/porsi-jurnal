@@ -48,6 +48,7 @@ export function Editor({
   const [portion, slide] = useState(100),
     [micState, setMic] = useState<MicState>("idle"),
     [selectedPhoto, preview] = useState(""),
+    [photoHint, setPhotoHint] = useState(""),
     [retain, remember] = useState(false);
   const listening = micState !== "idle";
   const recorder = useRef<ReturnType<typeof startDictation>>(null),
@@ -185,7 +186,11 @@ export function Editor({
         return say(item.error || "Analisis gagal. Coba lagi.");
       }
       if ("image" in payload) switchText(false);
-      setExamplePortion(res.headers.get("X-Porsi-Provider") === "CLIP");
+      setExamplePortion(
+        ["CLIP", "Contoh kotak"].includes(
+          res.headers.get("X-Porsi-Provider") || "",
+        ),
+      );
       setSource(aiSource(res));
       mark(true);
       correct("");
@@ -486,6 +491,7 @@ export function Editor({
                     aria-label="Lepas foto"
                     onClick={() => {
                       preview("");
+                      setPhotoHint("");
                       thumb.current = "";
                       remember(false);
                       if (!estimated) say("");
@@ -495,11 +501,32 @@ export function Editor({
                   </button>
                 </div>
                 {!estimated && (
+                  <label>
+                    Isi foto (opsional)
+                    <textarea
+                      maxLength={800}
+                      rows={2}
+                      value={photoHint}
+                      onChange={(e) => setPhotoHint(e.target.value)}
+                      placeholder="Nasi dan bihun, topping ayam orak-arik, satu kotak penuh"
+                    />
+                    <small>
+                      Sebutkan lapisan atau lauk yang tertutup. Tambahkan berat
+                      jika diketahui.
+                    </small>
+                  </label>
+                )}
+                {!estimated && (
                   <button
                     className="primary"
                     type="button"
                     disabled={busy}
-                    onClick={() => estimate({ image: selectedPhoto })}
+                    onClick={() =>
+                      estimate({
+                        image: selectedPhoto,
+                        ...(photoHint.trim() ? { text: photoHint.trim() } : {}),
+                      })
+                    }
                   >
                     <ScanLine size={18} />
                     {busy

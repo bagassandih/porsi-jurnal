@@ -106,7 +106,12 @@ export async function complete(
       role: "user",
       content: image
         ? [
-            { type: "text", text: "Estimate this meal." },
+            {
+              type: "text",
+              text: text
+                ? "Estimate this meal. User description: " + text
+                : "Estimate this meal.",
+            },
             { type: "image_url", image_url: { url: image } },
           ]
         : text,

@@ -3,6 +3,7 @@ import {
   energyFromMacros,
   draftRange,
   oilPortion,
+  scaleBox,
 } from "./estimate-review";
 import { aiSource } from "./ai-source";
 import { wantsDraft } from "./coach-intent";
@@ -159,6 +160,22 @@ export function FoodDrafts({
       })}
       {foods.length > 0 && (
         <div className="draft">
+          <small>Isi kotak makanan</small>
+          <small>
+            Jika nasi dan lauk memenuhi satu kotak, pilih perkiraan berat total
+            makanan. Minuman dan minyak tambahan tetap terpisah.
+          </small>
+          <div className="chips">
+            {[400, 450, 500].map((g) => (
+              <button
+                type="button"
+                key={g}
+                onClick={() => change(scaleBox(foods, g))}
+              >
+                {g} g
+              </button>
+            ))}
+          </div>
           <small>
             Rentang ilustrasi ±20% sekitar {n(low)}–{n(high)} kkal.
             Ketidakpastian porsi dan minyak bisa lebih besar.
