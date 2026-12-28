@@ -1634,6 +1634,31 @@ fieldset {
   margin: 16px 0;
   overflow-wrap: anywhere;
 }
+.mealGroup {
+  margin: 12px 0;
+}
+.mealGroup > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--soft);
+  font-size: inherit;
+}
+.mealGroup > summary .tile {
+  flex-shrink: 0;
+}
+.mealGroup > summary > b {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.mealGroup > .entry,
+.mealGroup > button,
+.mealGroup > form {
+  margin-left: 12px;
+}
 .energyResult strong {
   font-size: 26px;
   display: block;

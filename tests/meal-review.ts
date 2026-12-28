@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   cleanReviewInfo,
+  checkCookedNoodles,
   perceptionPrompt,
   estimationPrompt,
 } from "../app/meal-review";
@@ -41,6 +42,21 @@ test("Invalid model metadata is discarded", () => {
   assert.equal(r.fill, "tidak diketahui");
   assert.equal(r.range, undefined);
   assert.deepEqual(r.visible, ["rice"]);
+});
+test("Meal titles are retained and plain high-density noodles are flagged for review", () => {
+  assert.equal(
+    cleanReviewInfo({ mealName: "  Nasi\nOrak-Arik Ayam  " }).mealName,
+    "Nasi Orak-Arik Ayam",
+  );
+  assert.deepEqual(
+    checkCookedNoodles([
+      { name: "Bihun putih", grams: 100, kcal: 360 },
+      { name: "Bihun rebus", grams: 100, kcal: 110 },
+      { name: "Bihun kering", grams: 100, kcal: 360 },
+      { name: "Bihun goreng", grams: 100, kcal: 320 },
+    ]),
+    ["Bihun putih"],
+  );
 });
 test("Photo review separates perception from nutrition and uses menu image as context", async (t) => {
   process.env.OPENROUTER_API_KEY = "test";

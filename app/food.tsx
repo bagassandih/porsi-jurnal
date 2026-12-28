@@ -1,5 +1,10 @@
 import { recordFeedback, feedbackFile, clearFeedback } from "./review-feedback";
-import { adjustedRange, cleanReviewInfo, type MealReview } from "./meal-review";
+import {
+  adjustedRange,
+  checkCookedNoodles,
+  cleanReviewInfo,
+  type MealReview,
+} from "./meal-review";
 import { aiSource } from "./ai-source";
 import { Progress, Dots } from "./progress";
 import { FoodDrafts, compact } from "./coach";
@@ -398,7 +403,10 @@ export function Editor({
               batch.map((f, i) => ({
                 ...f,
                 ...(batch.length > 1
-                  ? { mealGroup: group, mealGroupName: "Satu hidangan" }
+                  ? {
+                      mealGroup: group,
+                      mealGroupName: review?.mealName || "Satu hidangan",
+                    }
                   : {}),
                 ...(i === 0 && retain && thumb.current
                   ? { thumb: thumb.current }
@@ -485,6 +493,13 @@ export function Editor({
           </div>
         )}
         {portionNote}
+        {photo && checkCookedNoodles(batch).length > 0 && (
+          <p role="status">
+            Cek {checkCookedNoodles(batch).join(", ")}. Kalorinya cukup tinggi
+            untuk bihun polos matang. Periksa apakah estimasi memakai berat
+            kering.
+          </p>
+        )}
         <fieldset disabled={busy}>
           <FoodDrafts foods={batch} change={split} />
           {revise}

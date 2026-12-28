@@ -348,6 +348,75 @@ function Row({ r, open, save, data }: Props & { r: Food }) {
     </div>
   );
 }
+function MealGroup({ children, ...props }: Props & { children: Food[] }) {
+  const first = children[0];
+  const storedName = first.mealGroupName?.trim();
+  const title =
+    storedName && storedName !== "Satu hidangan"
+      ? storedName
+      : first.name + " + " + (children.length - 1) + " lainnya";
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(title);
+  return (
+    <details className="mealGroup">
+      <summary>
+        <span className="tile">
+          <Utensils size={18} />
+        </span>
+        <span className="grow">
+          <b>{title}</b>
+          <small>
+            {first.time ? first.time + " · " : ""}
+            {children.length} komponen
+          </small>
+        </span>
+        <b>{n(sum(children, "kcal"))} kkal</b>
+        <ChevronDown size={17} />
+      </summary>
+      {children.map((child, i) => (
+        <Row key={i} r={child} {...props} />
+      ))}
+      {renaming ? (
+        <form
+          className="line"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = name.trim().slice(0, 100);
+            if (!value) return;
+            props.save({
+              ...props.data,
+              foods: props.data.foods.map((f) =>
+                f.mealGroup === first.mealGroup
+                  ? { ...f, mealGroupName: value }
+                  : f,
+              ),
+            });
+            setRenaming(false);
+          }}
+        >
+          <input
+            aria-label="Nama hidangan"
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button type="submit">Simpan nama</button>
+        </form>
+      ) : (
+        <button
+          className="small"
+          type="button"
+          onClick={() => {
+            setName(title);
+            setRenaming(true);
+          }}
+        >
+          <PenLine size={15} /> Ubah nama hidangan
+        </button>
+      )}
+    </details>
+  );
+}
 // Group only entries explicitly saved together. Totals still use the flat list.
 function groupedRows(list: Food[], props: Props) {
   const seen = new Set<string>();
@@ -358,17 +427,7 @@ function groupedRows(list: Food[], props: Props) {
     const children = list.filter((f) => f.mealGroup === r.mealGroup);
     if (children.length === 1)
       return [<Row key={r.mealGroup} r={r} {...props} />];
-    return [
-      <details className="draft" key={r.mealGroup}>
-        <summary>
-          {r.mealGroupName || "Satu hidangan"} · {n(sum(children, "kcal"))} kkal
-          · {children.length} item
-        </summary>
-        {children.map((child, i) => (
-          <Row key={i} r={child} {...props} />
-        ))}
-      </details>,
-    ];
+    return [<MealGroup key={r.mealGroup} children={children} {...props} />];
   });
 }
 export function Meals(props: Props) {
