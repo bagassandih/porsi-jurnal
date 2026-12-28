@@ -8,6 +8,7 @@ const nim = {
   url: "https://integrate.api.nvidia.com/v1/chat/completions",
   model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
 } as const;
+const omni = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 const lightning = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 export function providers() {
@@ -76,11 +77,12 @@ export async function complete(
 ): Promise<Completion> {
   const list = providers();
   if (list.length > 1 && Date.now() < retryAfter) list.shift();
-  // Try the text model before Super VL. Never send it a photo or override
-  // a deployment's explicit choice of NVIDIA model.
+  // Keep photos on vision models, even during a Super VL outage.
   const backup = list.at(-1);
-  if (!image && backup?.name === nim.name && !process.env.NVIDIA_MODEL?.trim())
-    list.splice(list.length - 1, 0, { ...backup, model: lightning });
+  if (backup?.name === nim.name && !process.env.NVIDIA_MODEL?.trim()) {
+    if (image) list.push({ ...backup, model: omni });
+    else list.splice(list.length - 1, 0, { ...backup, model: lightning });
+  }
   const messages = [
     { role: "system", content: prompt },
     {
@@ -111,6 +113,7 @@ export async function complete(
         },
         body: JSON.stringify({
           model: provider.model,
+          stream: false,
           max_tokens: multi ? 3500 : 2048,
           temperature: 0.1,
           ...(router
@@ -120,7 +123,9 @@ export async function complete(
               }
             : provider.model === nim.model || provider.model === lightning
               ? { chat_template_kwargs: { enable_thinking: false } }
-              : {}),
+              : provider.model === omni
+                ? { reasoning_budget: 128 }
+                : {}),
           messages,
         }),
         signal: AbortSignal.any([signal, budget, timeout]),
@@ -150,12 +155,21 @@ export async function complete(
             (router && (status === 402 || status === 429)))
         ) {
           console.warn(
-            router ? "OpenRouter fallback" : "NIM Lightning fallback",
+            router
+              ? "OpenRouter fallback"
+              : image
+                ? "NIM Super VL fallback"
+                : "NIM Lightning fallback",
             fallbackReason(status, error?.message),
           );
           if (router) cooldown(res, status);
           continue;
         }
+        if (image)
+          console.warn(
+            "Image analysis failed",
+            fallbackReason(status, error?.message),
+          );
         return { status };
       }
       const raw = choice?.message?.content;

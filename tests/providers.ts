@@ -347,7 +347,7 @@ test("Coach switches from a throttled router to Lightning, then Super VL if need
   for (const c of calls.slice(1))
     assert.equal(c.body.chat_template_kwargs.enable_thinking, false);
 });
-test("Only Super VL handles photos on NIM and an explicit override is respected", async (t) => {
+test("Super VL handles photos first on NIM and an explicit override is respected", async (t) => {
   const calls = setup(t, () => ok());
   delete process.env.OPENROUTER_API_KEY;
   await request({ image: jpeg });
@@ -356,6 +356,41 @@ test("Only Super VL handles photos on NIM and an explicit override is respected"
   await request();
   assert.equal(calls[1].body.model, "custom/nim");
   assert.equal(calls[1].body.chat_template_kwargs, undefined);
+});
+test("Gallery can recover from router throttling and an unavailable Super VL via a second vision model", async (t) => {
+  const calls = setup(t, (url) =>
+    url === router
+      ? new Response("", { status: 429, headers: { "Retry-After": "0" } })
+      : calls.length === 2
+        ? new Response("", { status: 503 })
+        : ok({ foods: [food] }),
+  );
+  const res = await request({ task: "items", image: jpeg });
+  assert.equal(aiSource(res), "NVIDIA NIM · cadangan");
+  assert.equal((await res.json()).foods[0].name, "Nasi");
+  assert.deepEqual(
+    calls.map((c) => c.body.model),
+    [
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    ],
+  );
+  for (const c of calls) {
+    assert.equal(c.body.stream, false);
+    assert.equal(c.body.messages[1].content[1].image_url.url, jpeg);
+  }
+});
+test("Image fallback respects NIM access, moderation, quota and model overrides", async (t) => {
+  let status = 429;
+  const calls = setup(t, () => new Response("", { status }));
+  delete process.env.OPENROUTER_API_KEY;
+  for (status of [429, 401, 403, 400, 503]) {
+    if (status === 503) process.env.NVIDIA_MODEL = "custom/vision";
+    calls.length = 0;
+    assert.equal((await request({ image: jpeg })).ok, false);
+    assert.equal(calls.length, 1);
+  }
 });
 test("A slow NIM can recover on Super VL and a final timeout is reported as 504", async (t) => {
   setup(t, () => ok());
