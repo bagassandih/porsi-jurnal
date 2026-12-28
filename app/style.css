@@ -1659,6 +1659,142 @@ fieldset {
 .mealGroup > form {
   margin-left: 12px;
 }
+.groupPicker {
+  display: grid;
+  gap: 14px;
+  padding: clamp(12px, 3vw, 20px);
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+}
+.groupPickerHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.groupPickerIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.groupPickerHead h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.groupPickerHead p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.groupPickerList {
+  display: grid;
+  gap: 8px;
+}
+.groupChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 14px;
+  background: var(--paper);
+  touch-action: manipulation;
+}
+.groupChoice.selected {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.groupChoice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.groupChoice:has(input:focus-visible) {
+  outline: 3px solid #81bdff;
+  outline-offset: 2px;
+}
+.groupChoiceMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid var(--muted);
+  border-radius: 8px;
+}
+.groupChoice.selected .groupChoiceMark {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+.groupChoice .grow b {
+  display: block;
+  line-height: 1.35;
+}
+.groupChoice .grow small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.groupPickerTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 14px;
+}
+.groupPickerName {
+  margin: 0;
+}
+.groupPickerName small,
+.groupPickerHelp {
+  color: var(--muted);
+  font-weight: 500;
+}
+.groupPickerName small {
+  margin-left: 4px;
+}
+.groupPickerHelp {
+  line-height: 1.45;
+}
+.groupPickerActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
+  gap: 8px;
+}
+.groupPickerActions button {
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 12px;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.groupPickerActions .primary {
+  width: 100%;
+}
+.groupPickerActions button:not(.primary) {
+  border: 1px solid var(--line);
+}
+@media (max-width: 360px) {
+  .groupPickerActions {
+    grid-template-columns: 1fr;
+  }
+}
 .energyResult strong {
   font-size: 26px;
   display: block;

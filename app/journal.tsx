@@ -41,6 +41,8 @@ import {
   Search,
   X,
   CalendarDays,
+  Check,
+  Layers,
 } from "lucide-react";
 export type Open = (mode: string, slot?: number, food?: Food) => void;
 type Props = {
@@ -450,10 +452,15 @@ function GroupExisting({
 }: Props & { list: Food[]; close: () => void }) {
   const [selected, setSelected] = useState<Set<Food>>(new Set());
   const [name, setName] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   const valid = list.filter((f) => selected.has(f));
+  const total = valid.reduce((sum, f) => sum + f.kcal, 0);
   return (
     <form
-      className="draft"
+      className="groupPicker"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid.length < 2) return;
@@ -469,48 +476,74 @@ function GroupExisting({
         close();
       }}
     >
-      <b>Pilih minimal dua entri</b>
-      {list.map((f, i) => (
-        <label className="line" key={i}>
+      <div className="groupPickerHead">
+        <span className="groupPickerIcon">
+          <Layers size={19} />
+        </span>
+        <div>
+          <h3 ref={heading} tabIndex={-1}>
+            Kelompokkan makanan
+          </h3>
+          <p>Ketuk makanan yang ingin dijadikan satu hidangan.</p>
+        </div>
+      </div>
+      <div className="groupPickerList">
+        {list.map((f, i) => (
+          <label
+            className={"groupChoice" + (selected.has(f) ? " selected" : "")}
+            key={i}
+          >
+            <input
+              type="checkbox"
+              checked={selected.has(f)}
+              onChange={(e) => {
+                const next = new Set(selected);
+                if (e.target.checked) next.add(f);
+                else next.delete(f);
+                setSelected(next);
+              }}
+            />
+            <span className="groupChoiceMark" aria-hidden="true">
+              {selected.has(f) && <Check size={16} />}
+            </span>
+            <span className="grow">
+              <b>{f.name}</b>
+              <small>
+                {[
+                  f.time,
+                  n(f.kcal) + " kkal",
+                  f.mealGroupName && "Dalam " + f.mealGroupName,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="groupPickerTotal" role="status" aria-live="polite">
+        <span>{valid.length} dipilih</span>
+        <strong>{n(total)} kkal</strong>
+      </div>
+      {valid.length >= 2 && (
+        <label className="groupPickerName">
+          Nama hidangan <small>Opsional</small>
           <input
-            type="checkbox"
-            checked={selected.has(f)}
-            onChange={(e) => {
-              const next = new Set(selected);
-              if (e.target.checked) next.add(f);
-              else next.delete(f);
-              setSelected(next);
-            }}
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={valid[0]?.name || "Nama hidangan"}
           />
-          <span className="grow">
-            {f.name}
-            <small>
-              {[
-                f.time,
-                n(f.kcal) + " kkal",
-                f.mealGroupName && "Dalam " + f.mealGroupName,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
-          </span>
         </label>
-      ))}
-      <label>
-        Nama hidangan
-        <input
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Misalnya nasi orak-arik ayam"
-        />
-      </label>
-      <small>
-        Entri terpilih masuk ke grup baru. Kalori dan rincian tetap sama.
+      )}
+      <small className="groupPickerHelp">
+        {valid.length < 2
+          ? "Pilih minimal 2 makanan untuk melanjutkan."
+          : "Kalori dan rincian setiap makanan tetap tersimpan."}
       </small>
-      <div className="line">
+      <div className="groupPickerActions">
         <button className="primary" disabled={valid.length < 2}>
-          Gabungkan {valid.length} entri
+          Gabungkan
         </button>
         <button type="button" onClick={close}>
           Batal
@@ -557,7 +590,14 @@ export function Meals(props: Props) {
                   key={date + m}
                   list={list}
                   {...props}
-                  close={() => setGroupingMeal(null)}
+                  close={() => {
+                    setGroupingMeal(null);
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById("group-trigger-" + i)
+                        ?.focus({ preventScroll: true }),
+                    );
+                  }}
                 />
               ) : (
                 <>
@@ -565,10 +605,11 @@ export function Meals(props: Props) {
                   {list.length >= 2 && (
                     <button
                       className="small"
+                      id={"group-trigger-" + i}
                       type="button"
                       onClick={() => setGroupingMeal(date + m)}
                     >
-                      Kelompokkan entri
+                      <Layers size={16} /> Kelompokkan entri
                     </button>
                   )}
                 </>
