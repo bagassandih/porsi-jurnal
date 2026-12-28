@@ -1,3 +1,9 @@
+import {
+  macroMismatch,
+  energyFromMacros,
+  draftRange,
+  oilPortion,
+} from "./estimate-review";
 import { aiSource } from "./ai-source";
 import { wantsDraft } from "./coach-intent";
 import { Progress, Dots } from "./progress";
@@ -47,6 +53,8 @@ export function FoodDrafts({
   change: (f: Food[]) => void;
 }) {
   const base = useRef<Food | null>(null);
+  const [low, high] = draftRange(foods);
+  const hasOil = foods.some((f) => f.name === "Minyak tambahan");
   return (
     <>
       {foods.map((food, i) => {
@@ -76,6 +84,13 @@ export function FoodDrafts({
               />
             </label>
             {food.ingredients && <small>{food.ingredients}</small>}
+            {macroMismatch(food) && (
+              <small role="status">
+                Cek kalori dan makro. Perhitungan 4/4/9 sekitar{" "}
+                {n(energyFromMacros(food))} kkal. Serat dan pembulatan juga bisa
+                memengaruhi selisih.
+              </small>
+            )}
             <div className="fields">
               <label>
                 Waktu makan
@@ -142,6 +157,39 @@ export function FoodDrafts({
           </div>
         );
       })}
+      {foods.length > 0 && (
+        <div className="draft">
+          <small>
+            Rentang ilustrasi ±20% sekitar {n(low)}–{n(high)} kkal.
+            Ketidakpastian porsi dan minyak bisa lebih besar.
+          </small>
+          {!hasOil && (
+            <button
+              type="button"
+              className="small"
+              onClick={() => {
+                const first = foods[0];
+                change([
+                  ...foods,
+                  {
+                    date: first.date,
+                    meal: first.meal,
+                    time: first.time,
+                    name: "Minyak tambahan",
+                    ...oilPortion(1),
+                  },
+                ]);
+              }}
+            >
+              + 1 sdm minyak tambahan
+            </button>
+          )}
+          <small>
+            Tambahkan hanya jika minyak belum masuk estimasi. Satu sdm sekitar
+            13,5 g.
+          </small>
+        </div>
+      )}
     </>
   );
 }

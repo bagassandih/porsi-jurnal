@@ -189,7 +189,7 @@ export function Editor({
       setSource(aiSource(res));
       mark(true);
       correct("");
-      if (result.foods?.length > 1) {
+      if (result.foods?.length >= 1) {
         split(
           result.foods.map((f: Food) => ({
             ...f,
