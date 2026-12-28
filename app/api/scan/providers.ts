@@ -11,7 +11,7 @@ const nim = {
 const omni = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 const lightning = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
-export function providers() {
+export function providers(photo = false) {
   const primary = process.env.OPENROUTER_API_KEY?.trim();
   const backup = process.env.NVIDIA_API_KEY?.trim();
   return [
@@ -20,7 +20,9 @@ export function providers() {
           {
             ...openRouter,
             key: primary,
-            model: process.env.OPENROUTER_MODEL?.trim() || openRouter.model,
+            model:
+              process.env.OPENROUTER_MODEL?.trim() ||
+              (photo ? "openrouter/free" : openRouter.model),
           },
         ]
       : []),
@@ -75,7 +77,7 @@ export async function complete(
   { prompt, text, image, multi }: Input,
   signal: AbortSignal,
 ): Promise<Completion> {
-  const list = providers();
+  const list = providers(!!image);
   if (list.length > 1 && Date.now() < retryAfter) list.shift();
   // Keep photos on vision models, even during a Super VL outage.
   const backup = list.at(-1);

@@ -78,7 +78,10 @@ test("OpenRouter is first for JPEG, text, Coach and daily analysis, with no sess
   for (const c of calls) {
     assert.equal(c.url, router);
     assert.equal(c.auth, "Bearer router-test");
-    assert.equal(c.body.model, "google/gemma-4-26b-a4b-it:free");
+    assert.equal(
+      c.body.model,
+      c === calls[0] ? "openrouter/free" : "google/gemma-4-26b-a4b-it:free",
+    );
     assert.equal(c.body.response_format.type, "json_object");
     assert.doesNotMatch(
       JSON.stringify(c.body),
@@ -371,7 +374,7 @@ test("Gallery can recover from router throttling and an unavailable Super VL via
   assert.deepEqual(
     calls.map((c) => c.body.model),
     [
-      "google/gemma-4-26b-a4b-it:free",
+      "openrouter/free",
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ],
@@ -452,4 +455,11 @@ test("Honors Retry-After, recovers primary and never loops if both fail", async 
     calls.map((c) => c.url),
     [router, nim, nim, router, nim],
   );
+});
+
+test("Photo routing respects an explicit OpenRouter model", async (t) => {
+  const calls = setup(t, () => ok());
+  process.env.OPENROUTER_MODEL = "custom/vision";
+  assert.equal((await request({ image: jpeg })).status, 200);
+  assert.equal(calls[0].body.model, "custom/vision");
 });
