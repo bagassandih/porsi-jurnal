@@ -11,3 +11,5 @@ next-env.d.ts
 *.key
 platelens_export_*.json
 [Pp]orsi-*.json
+
+/public/voice-v1/
